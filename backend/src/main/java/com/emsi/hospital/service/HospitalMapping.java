@@ -25,7 +25,9 @@ final class HospitalMapping {
                 refrigerator.getDoorOpen(),
                 refrigerator.getBattery(),
                 refrigerator.getLastSeenAt(),
-                refrigerator.getStatus()
+                refrigerator.getStatus(),
+                refrigerator.getLatitude(),
+                refrigerator.getLongitude()
         );
     }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Bell, Droplets, FlaskConical, Play, Snowflake, Thermometer } from 'lucide-react';
+import { AlertTriangle, Bell, Droplets, FlaskConical, Snowflake, Thermometer } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import FridgeMap from '../components/FridgeMap';
 import Header from '../components/Header';
 import MetricCard from '../components/MetricCard';
 import ReadingChart from '../components/ReadingChart';
@@ -14,7 +15,6 @@ export default function Dashboard() {
   const { deviceId } = useParams();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const userName = useAppSelector((state) => state.auth.user?.name);
   const userRole = useAppSelector((state) => state.auth.user?.role);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const {
@@ -26,9 +26,6 @@ export default function Dashboard() {
     selectedFridge,
     loading,
     error,
-    wsConnected,
-    refresh,
-    simulateReading,
     resolveAlert,
   } = useHospitalData(deviceId);
 
@@ -50,11 +47,8 @@ export default function Dashboard() {
   return (
     <div className={styles.shell}>
       <Header
-        userName={userName}
         userRole={userRole}
-        wsConnected={wsConnected}
         onMenuClick={() => setSidebarOpen((open) => !open)}
-        onRefresh={refresh}
         onLogout={() => dispatch(logout())}
       />
 
@@ -65,47 +59,51 @@ export default function Dashboard() {
           {error && <div className={styles.error}>{error}</div>}
 
           <section className={styles.hero}>
-            <div>
-              <p className={styles.eyebrow}>Surveillance IoT MQTT</p>
-              <h2>{selectedFridge?.label ?? 'Aucun refrigerateur selectionne'}</h2>
-              <span>{selectedFridge?.location ?? 'En attente des donnees du backend'}</span>
-            </div>
-            <button className={styles.simulate} onClick={simulateReading}>
-              <Play size={18} />
-              Simuler une mesure
-            </button>
+            <p className={styles.eyebrow}>Surveillance IoT MQTT</p>
+            <h2>{selectedFridge?.label ?? 'Aucun refrigerateur selectionne'}</h2>
+            <span className={styles.heroLocation}>{selectedFridge?.location ?? 'En attente des donnees du backend'}</span>
           </section>
 
-          <section className={styles.metrics}>
-            <MetricCard
-              label="Temperature"
-              value={selectedFridge?.lastTemperature != null ? `${selectedFridge.lastTemperature.toFixed(1)} C` : '--'}
-              hint={`Plage cible ${selectedFridge?.minTemperature ?? 2} C - ${selectedFridge?.maxTemperature ?? 8} C`}
-              tone={selectedFridge?.status === 'CRITICAL' ? 'red' : selectedFridge?.status === 'WARNING' ? 'amber' : 'teal'}
-              icon={Thermometer}
-            />
-            <MetricCard
-              label="Humidite"
-              value={selectedFridge?.lastHumidity != null ? `${selectedFridge.lastHumidity.toFixed(0)}%` : '--'}
-              hint="Mesure DHT22 depuis ESP32"
-              tone="blue"
-              icon={Droplets}
-            />
-            <MetricCard
-              label="Alertes"
-              value={metrics.activeAlerts.toString()}
-              hint={`${metrics.critical} equipement(s) critique(s)`}
-              tone={metrics.activeAlerts > 0 ? 'red' : 'teal'}
-              icon={Bell}
-            />
-            <MetricCard
-              label="Moyenne parc"
-              value={`${metrics.averageTemperature.toFixed(1)} C`}
-              hint={`${fridges.length} equipement(s) suivis`}
-              tone="amber"
-              icon={Snowflake}
-            />
-          </section>
+          <div className={styles.metricsWithMap}>
+            <div className={styles.metricsGrid}>
+              <MetricCard
+                label="Temperature"
+                value={selectedFridge?.lastTemperature != null ? `${selectedFridge.lastTemperature.toFixed(1)} C` : '--'}
+                hint={`Plage cible ${selectedFridge?.minTemperature ?? 2} C - ${selectedFridge?.maxTemperature ?? 8} C`}
+                tone={selectedFridge?.status === 'CRITICAL' ? 'red' : selectedFridge?.status === 'WARNING' ? 'amber' : 'teal'}
+                icon={Thermometer}
+              />
+              <MetricCard
+                label="Humidite"
+                value={selectedFridge?.lastHumidity != null ? `${selectedFridge.lastHumidity.toFixed(0)}%` : '--'}
+                hint="Mesure DHT22 depuis ESP32"
+                tone="blue"
+                icon={Droplets}
+              />
+              <MetricCard
+                label="Alertes"
+                value={metrics.activeAlerts.toString()}
+                hint={`${metrics.critical} equipement(s) critique(s)`}
+                tone={metrics.activeAlerts > 0 ? 'red' : 'teal'}
+                icon={Bell}
+              />
+              <MetricCard
+                label="Moyenne parc"
+                value={`${metrics.averageTemperature.toFixed(1)} C`}
+                hint={`${fridges.length} equipement(s) suivis`}
+                tone="amber"
+                icon={Snowflake}
+              />
+            </div>
+            {selectedFridge && (
+              <FridgeMap
+                location={selectedFridge.location}
+                label={selectedFridge.label}
+                latitude={selectedFridge.latitude}
+                longitude={selectedFridge.longitude}
+              />
+            )}
+          </div>
 
           <section className={styles.grid}>
             <div className={styles.panel}>

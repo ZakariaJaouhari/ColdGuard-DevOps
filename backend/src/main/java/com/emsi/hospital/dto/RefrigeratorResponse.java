@@ -14,6 +14,8 @@ public record RefrigeratorResponse(
         Boolean doorOpen,
         Integer battery,
         Instant lastSeenAt,
-        String status
+        String status,
+        Double latitude,
+        Double longitude
 ) {
 }

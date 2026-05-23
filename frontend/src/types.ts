@@ -22,6 +22,8 @@ export interface Refrigerator {
   battery: number | null;
   lastSeenAt: string | null;
   status: FridgeStatus;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface Reading {

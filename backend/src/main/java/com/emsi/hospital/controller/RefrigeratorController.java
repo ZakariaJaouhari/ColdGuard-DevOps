@@ -3,6 +3,8 @@ package com.emsi.hospital.controller;
 import com.emsi.hospital.dto.ReadingResponse;
 import com.emsi.hospital.dto.RefrigeratorResponse;
 import com.emsi.hospital.dto.TelemetryMessage;
+import com.emsi.hospital.dto.UpdateFridgeLocationRequest;
+import com.emsi.hospital.dto.UpdateFridgeRequest;
 import com.emsi.hospital.model.AppUser;
 import com.emsi.hospital.model.Refrigerator;
 import com.emsi.hospital.repository.AppUserRepository;
@@ -10,7 +12,9 @@ import com.emsi.hospital.service.TelemetryService;
 import com.emsi.hospital.util.TokenUtils;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -56,6 +60,20 @@ public class RefrigeratorController {
     @GetMapping("/readings/latest")
     public List<ReadingResponse> getLatestReadings(@RequestParam(defaultValue = "50") int limit) {
         return telemetryService.getLatestReadings(limit);
+    }
+
+    @PutMapping("/fridges/{deviceId}")
+    public RefrigeratorResponse updateFridge(
+            @PathVariable String deviceId,
+            @RequestBody UpdateFridgeRequest req) {
+        return telemetryService.updateFridge(deviceId, req);
+    }
+
+    @PatchMapping("/fridges/{deviceId}/location")
+    public RefrigeratorResponse updateLocation(
+            @PathVariable String deviceId,
+            @RequestBody UpdateFridgeLocationRequest req) {
+        return telemetryService.updateLocation(deviceId, req);
     }
 
     @PostMapping("/readings/simulate")

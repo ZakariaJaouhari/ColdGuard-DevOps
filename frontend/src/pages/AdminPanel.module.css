@@ -1,77 +1,99 @@
 .shell {
-  min-height: 100vh;
+  height: 100vh;
   background: #f0f4f8;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Workspace ── */
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  background: #fff;
+  border-right: 1px solid #e0e7ef;
+  transition: width 0.2s ease;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.sidebar.closed {
+  width: 0;
+}
+
+.sidebarTitle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 20px 18px 12px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #00695c;
+  white-space: nowrap;
+}
+
+.sidebarNav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 10px;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #37474f;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.navItem:hover {
+  background: #f0fafa;
+  color: #00695c;
+}
+
+.navActive {
+  background: #e0f2f1;
+  color: #00695c;
+}
+
+.navBadge {
+  margin-left: auto;
+  padding: 1px 8px;
+  background: #b2dfdb;
+  color: #00695c;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 /* ── Topbar ── */
-.topbar {
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 24px;
-  background: #00695c;
-  color: #fff;
-  gap: 16px;
-}
-
-.topbarLeft {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.95rem;
-}
-
-.topbarLeft strong {
-  font-size: 1rem;
-}
-
-.sep {
-  opacity: 0.5;
-}
-
-.topbarRight {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.user {
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 0.88rem;
-}
-
-.backBtn,
-.logoutBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 12px;
-  height: 34px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 8px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.backBtn:hover,
-.logoutBtn:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
 
 /* ── Main ── */
 .main {
   flex: 1;
-  padding: 32px 24px;
-  max-width: 960px;
-  margin: 0 auto;
-  width: 100%;
+  padding: 28px 28px;
+  overflow: auto;
+  min-width: 0;
 }
 
 .error {

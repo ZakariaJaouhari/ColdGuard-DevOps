@@ -20,11 +20,7 @@
 }
 
 .hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   padding: 18px 20px;
   border: 1px solid #d9e4ea;
   border-radius: 8px;
@@ -44,10 +40,24 @@
   font-size: 1.55rem;
 }
 
-.hero span {
+.heroLocation {
   display: inline-block;
   margin-top: 5px;
   color: #607d8b;
+}
+
+.metricsWithMap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 0.8fr);
+  gap: 18px;
+  margin-bottom: 18px;
+  align-items: stretch;
+}
+
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(170px, 1fr));
+  gap: 14px;
 }
 
 .simulate {
@@ -68,12 +78,6 @@
   background: #1565c0;
 }
 
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(170px, 1fr));
-  gap: 14px;
-  margin-bottom: 18px;
-}
 
 .grid {
   display: grid;
@@ -206,8 +210,8 @@
 }
 
 @media (max-width: 1180px) {
-  .metrics {
-    grid-template-columns: repeat(2, minmax(170px, 1fr));
+  .metricsWithMap {
+    grid-template-columns: 1fr;
   }
 
   .grid {
@@ -220,17 +224,7 @@
     padding: 14px;
   }
 
-  .hero {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .simulate {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .metrics {
+  .metricsGrid {
     grid-template-columns: 1fr;
   }
 }

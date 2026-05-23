@@ -4,6 +4,8 @@ import com.emsi.hospital.dto.AlertResponse;
 import com.emsi.hospital.dto.ReadingResponse;
 import com.emsi.hospital.dto.RefrigeratorResponse;
 import com.emsi.hospital.dto.TelemetryMessage;
+import com.emsi.hospital.dto.UpdateFridgeLocationRequest;
+import com.emsi.hospital.dto.UpdateFridgeRequest;
 import com.emsi.hospital.model.Alert;
 import com.emsi.hospital.model.Refrigerator;
 import com.emsi.hospital.model.SensorReading;
@@ -122,6 +124,26 @@ public class TelemetryService {
                 .stream()
                 .map(HospitalMapping::toReadingResponse)
                 .toList();
+    }
+
+    @Transactional
+    public RefrigeratorResponse updateLocation(String deviceId, UpdateFridgeLocationRequest req) {
+        Refrigerator refrigerator = refrigeratorRepository.findByDeviceId(deviceId).orElseThrow();
+        refrigerator.setLatitude(req.latitude());
+        refrigerator.setLongitude(req.longitude());
+        return HospitalMapping.toRefrigeratorResponse(refrigeratorRepository.save(refrigerator));
+    }
+
+    @Transactional
+    public RefrigeratorResponse updateFridge(String deviceId, UpdateFridgeRequest req) {
+        Refrigerator refrigerator = refrigeratorRepository.findByDeviceId(deviceId).orElseThrow();
+        if (req.label() != null && !req.label().isBlank()) refrigerator.setLabel(req.label());
+        if (req.location() != null && !req.location().isBlank()) refrigerator.setLocation(req.location());
+        if (req.minTemperature() != null) refrigerator.setMinTemperature(req.minTemperature());
+        if (req.maxTemperature() != null) refrigerator.setMaxTemperature(req.maxTemperature());
+        refrigerator.setLatitude(req.latitude());
+        refrigerator.setLongitude(req.longitude());
+        return HospitalMapping.toRefrigeratorResponse(refrigeratorRepository.save(refrigerator));
     }
 
     @Transactional(readOnly = true)

@@ -34,6 +34,8 @@ public class Refrigerator {
     private Integer battery;
     private Instant lastSeenAt;
     private String status;
+    private Double latitude;
+    private Double longitude;
 
     public Long getId() {
         return id;
@@ -129,5 +131,21 @@ public class Refrigerator {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public void setLatitude(Double latitude) {
+        this.latitude = latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
+    }
+
+    public void setLongitude(Double longitude) {
+        this.longitude = longitude;
     }
 }
