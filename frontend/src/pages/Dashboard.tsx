@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Bell, Droplets, FlaskConical, Snowflake, Thermometer } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Bell, Droplets, FlaskConical, Snowflake, Thermometer, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import FridgeMap from '../components/FridgeMap';
 import Header from '../components/Header';
@@ -9,14 +9,33 @@ import Sidebar from '../components/Sidebar';
 import { logout } from '../features/auth/authSlice';
 import { useAppDispatch, useAppSelector } from '../hooks/redux';
 import { useHospitalData } from '../hooks/useHospitalData';
+import type { AlertItem, AlertStatus } from '../types';
 import styles from './Dashboard.module.css';
+
+const STATUS_LABELS: Record<AlertStatus, string> = {
+  ACTIVE: 'Active',
+  IN_PROGRESS: 'En cours',
+  RESOLVED: 'Résolue',
+};
+
+const STATUS_STYLE: Record<AlertStatus, string> = {
+  ACTIVE: styles.statusActive,
+  IN_PROGRESS: styles.statusInProgress,
+  RESOLVED: styles.statusResolved,
+};
 
 export default function Dashboard() {
   const { deviceId } = useParams();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const userRole = useAppSelector((state) => state.auth.user?.role);
+  const currentUser = useAppSelector((state) => state.auth.user);
+  const userRole = currentUser?.role;
   const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  const [resolveModalAlert, setResolveModalAlert] = useState<AlertItem | null>(null);
+  const [resolveNote, setResolveNote] = useState('');
+  const [actionLoading, setActionLoading] = useState(false);
+
   const {
     fridges,
     readings,
@@ -27,6 +46,7 @@ export default function Dashboard() {
     loading,
     error,
     resolveAlert,
+    startIntervention,
   } = useHospitalData(deviceId);
 
   useEffect(() => {
@@ -43,6 +63,59 @@ export default function Dashboard() {
       : 0;
     return { activeAlerts, critical, averageTemperature };
   }, [alerts.length, fridges]);
+
+  const handleResolve = useCallback(async () => {
+    if (!resolveModalAlert) return;
+    setActionLoading(true);
+    try {
+      await resolveAlert(resolveModalAlert.id, resolveNote);
+      setResolveModalAlert(null);
+      setResolveNote('');
+    } finally {
+      setActionLoading(false);
+    }
+  }, [resolveAlert, resolveModalAlert, resolveNote]);
+
+  function renderAlertAction(alert: AlertItem) {
+    const status = alert.status ?? 'ACTIVE';
+
+    if (userRole === 'admin') {
+      return (
+        <span className={`${styles.statusBadge} ${STATUS_STYLE[status] ?? ''}`}>
+          {STATUS_LABELS[status]}
+          {status === 'IN_PROGRESS' && alert.assignedToName && ` — ${alert.assignedToName}`}
+        </span>
+      );
+    }
+
+    const isMyAlert = alert.assignedToId === Number(currentUser?.id);
+
+    if (status === 'ACTIVE') {
+      return (
+        <button className={styles.btnStart} onClick={() => startIntervention(alert.id)}>
+          Prendre en charge
+        </button>
+      );
+    }
+    if (status === 'IN_PROGRESS') {
+      if (isMyAlert) {
+        return (
+          <button
+            className={styles.btnResolve}
+            onClick={() => { setResolveModalAlert(alert); setResolveNote(''); }}
+          >
+            Résoudre
+          </button>
+        );
+      }
+      return (
+        <span className={`${styles.statusBadge} ${styles.statusInProgress}`}>
+          En cours{alert.assignedToName && ` — ${alert.assignedToName}`}
+        </span>
+      );
+    }
+    return null;
+  }
 
   return (
     <div className={styles.shell}>
@@ -130,12 +203,14 @@ export default function Dashboard() {
                 {alerts.length === 0 && <div className={styles.empty}>Aucune alerte active.</div>}
                 {alerts.map((alert) => (
                   <article key={alert.id} className={`${styles.alert} ${styles[alert.severity.toLowerCase()]}`}>
-                    <div>
+                    <div className={styles.alertContent}>
                       <strong>{alert.deviceId}</strong>
                       <p>{alert.message}</p>
                       <small>{new Date(alert.createdAt).toLocaleString('fr-FR')}</small>
                     </div>
-                    <button onClick={() => resolveAlert(alert.id)}>Resoudre</button>
+                    <div className={styles.alertAction}>
+                      {renderAlertAction(alert)}
+                    </div>
                   </article>
                 ))}
               </div>
@@ -178,6 +253,45 @@ export default function Dashboard() {
           </section>
         </main>
       </div>
+
+      {/* Modal Résoudre */}
+      {resolveModalAlert && (
+        <div className={styles.modalOverlay} onClick={() => setResolveModalAlert(null)}>
+          <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <div>
+                <h3>Résoudre l'alerte</h3>
+                <p className={styles.modalSub}>{resolveModalAlert.deviceId} — {resolveModalAlert.message}</p>
+              </div>
+              <button className={styles.closeBtn} onClick={() => setResolveModalAlert(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className={styles.modalBody}>
+              <label className={styles.field}>
+                <span>Note d'intervention <em>(10 caractères min.)</em></span>
+                <textarea
+                  className={styles.noteTextarea}
+                  value={resolveNote}
+                  onChange={(e) => setResolveNote(e.target.value)}
+                  placeholder="Décrivez l'intervention réalisée : cause du problème, action effectuée, état après intervention..."
+                  rows={4}
+                />
+              </label>
+            </div>
+            <div className={styles.modalFooter}>
+              <button className={styles.cancelBtn} onClick={() => setResolveModalAlert(null)}>Annuler</button>
+              <button
+                className={styles.saveBtn}
+                onClick={handleResolve}
+                disabled={resolveNote.trim().length < 10 || actionLoading}
+              >
+                {actionLoading ? 'Résolution...' : 'Marquer comme résolu'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

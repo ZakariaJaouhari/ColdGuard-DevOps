@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Plus, Save, Settings, Thermometer, Users, X } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCircle, Clock, Plus, Save, Settings, Thermometer, Users, X } from 'lucide-react';
+
 import api from '../api/axios';
 import Header from '../components/Header';
 import { logout } from '../features/auth/authSlice';
 import { useAppDispatch } from '../hooks/redux';
-import type { Refrigerator, User } from '../types';
+import type { AlertItem, AlertStatus, Refrigerator, User } from '../types';
 import styles from './AdminPanel.module.css';
 
-type ActiveSection = 'technicians' | 'refrigerators';
+type ActiveSection = 'technicians' | 'refrigerators' | 'alerts';
 
 interface TechForm {
   name: string;
@@ -17,6 +18,19 @@ interface TechForm {
 }
 
 const EMPTY_FORM: TechForm = { name: '', email: '', password: '', fridgeIds: [] };
+
+const STATUS_LABELS: Record<AlertStatus, string> = {
+  ACTIVE: 'Active',
+  IN_PROGRESS: 'En cours',
+  RESOLVED: 'Résolue',
+};
+
+function formatDuration(ms: number): string {
+  const minutes = Math.floor(ms / 60000);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  return `${hours}h${minutes % 60 > 0 ? ` ${minutes % 60}min` : ''}`;
+}
 
 export default function AdminPanel() {
   const dispatch = useAppDispatch();
@@ -37,6 +51,11 @@ export default function AdminPanel() {
     label: '', location: '', minTemperature: '', maxTemperature: '', latitude: '', longitude: '',
   });
 
+  // Alerts section state
+  const [activeAlerts, setActiveAlerts] = useState<AlertItem[]>([]);
+  const [resolvedAlerts, setResolvedAlerts] = useState<AlertItem[]>([]);
+  const [alertsLoading, setAlertsLoading] = useState(false);
+
   const technicians = users.filter((u) => u.role === 'technician');
 
   useEffect(() => {
@@ -48,6 +67,28 @@ export default function AdminPanel() {
       setFridges(fridgesRes.data);
     }).catch(() => setError('Impossible de charger les données'));
   }, []);
+
+  useEffect(() => {
+    if (activeSection !== 'alerts') return;
+    setAlertsLoading(true);
+    Promise.all([
+      api.get<AlertItem[]>('/alerts?resolved=false'),
+      api.get<AlertItem[]>('/alerts?resolved=true'),
+    ]).then(([activeRes, resolvedRes]) => {
+      setActiveAlerts(activeRes.data);
+      setResolvedAlerts(resolvedRes.data.slice(0, 20));
+    }).catch(() => setError('Impossible de charger les alertes'))
+      .finally(() => setAlertsLoading(false));
+  }, [activeSection]);
+
+  const techStats = technicians.map((tech) => {
+    const resolved = resolvedAlerts.filter((a) => a.resolvedById === Number(tech.id));
+    const withTimes = resolved.filter((a) => a.assignedAt && a.resolvedAt);
+    const avgMs = withTimes.length > 0
+      ? withTimes.reduce((sum, a) => sum + (new Date(a.resolvedAt!).getTime() - new Date(a.assignedAt!).getTime()), 0) / withTimes.length
+      : 0;
+    return { tech, count: resolved.length, avgMs };
+  });
 
   function toggleFridgeInForm(deviceId: string) {
     setForm((f) => ({
@@ -147,9 +188,8 @@ export default function AdminPanel() {
     }
   }
 
-  function navTo(section: ActiveSection) {
-    setActiveSection(section);
-  }
+  const activeCount = activeAlerts.filter((a) => (a.status ?? 'ACTIVE') === 'ACTIVE').length;
+  const inProgressCount = activeAlerts.filter((a) => a.status === 'IN_PROGRESS').length;
 
   return (
     <div className={styles.shell}>
@@ -168,7 +208,7 @@ export default function AdminPanel() {
           <nav className={styles.sidebarNav}>
             <button
               className={`${styles.navItem} ${activeSection === 'technicians' ? styles.navActive : ''}`}
-              onClick={() => navTo('technicians')}
+              onClick={() => setActiveSection('technicians')}
             >
               <Users size={18} />
               Techniciens
@@ -176,11 +216,21 @@ export default function AdminPanel() {
             </button>
             <button
               className={`${styles.navItem} ${activeSection === 'refrigerators' ? styles.navActive : ''}`}
-              onClick={() => navTo('refrigerators')}
+              onClick={() => setActiveSection('refrigerators')}
             >
               <Thermometer size={18} />
               Réfrigérateurs
               <span className={styles.navBadge}>{fridges.length}</span>
+            </button>
+            <button
+              className={`${styles.navItem} ${activeSection === 'alerts' ? styles.navActive : ''}`}
+              onClick={() => setActiveSection('alerts')}
+            >
+              <Bell size={18} />
+              Suivi alertes
+              {activeAlerts.length > 0 && (
+                <span className={`${styles.navBadge} ${styles.navBadgeAlert}`}>{activeAlerts.length}</span>
+              )}
             </button>
           </nav>
         </aside>
@@ -188,6 +238,7 @@ export default function AdminPanel() {
         <main className={styles.main}>
           {error && <div className={styles.error}>{error}</div>}
 
+          {/* ── TECHNICIENS ── */}
           {activeSection === 'technicians' && (
             <section className={styles.section}>
               <div className={styles.sectionHeader}>
@@ -309,6 +360,7 @@ export default function AdminPanel() {
             </section>
           )}
 
+          {/* ── RÉFRIGÉRATEURS ── */}
           {activeSection === 'refrigerators' && (
             <section className={styles.section}>
               <div className={styles.sectionHeader}>
@@ -381,6 +433,131 @@ export default function AdminPanel() {
                   </div>
                 ))}
               </div>
+            </section>
+          )}
+
+          {/* ── ALERTES ── */}
+          {activeSection === 'alerts' && (
+            <section className={styles.section}>
+              <div className={styles.sectionHeader}>
+                <div>
+                  <h2>Suivi des alertes</h2>
+                  <p>Assignation et réalisations des techniciens</p>
+                </div>
+              </div>
+
+              {/* Stats */}
+              <div className={styles.alertStats}>
+                <div className={`${styles.statCard} ${styles.statActive}`}>
+                  <AlertTriangle size={20} />
+                  <span className={styles.statNum}>{activeCount}</span>
+                  <span>En attente</span>
+                </div>
+                <div className={`${styles.statCard} ${styles.statInProgress}`}>
+                  <Clock size={20} />
+                  <span className={styles.statNum}>{inProgressCount}</span>
+                  <span>En cours</span>
+                </div>
+                <div className={`${styles.statCard} ${styles.statResolved}`}>
+                  <CheckCircle size={20} />
+                  <span className={styles.statNum}>{resolvedAlerts.length}</span>
+                  <span>Résolues</span>
+                </div>
+                <div className={`${styles.statCard} ${styles.statAssigned}`}>
+                  <Users size={20} />
+                  <span className={styles.statNum}>{technicians.length}</span>
+                  <span>Techniciens</span>
+                </div>
+              </div>
+
+              {/* Active alerts list */}
+              <h3 className={styles.subTitle}>Alertes non résolues</h3>
+              {alertsLoading && <div className={styles.empty}>Chargement...</div>}
+              {!alertsLoading && activeAlerts.length === 0 && (
+                <div className={styles.empty}>Aucune alerte active.</div>
+              )}
+              <div className={styles.alertRows}>
+                {activeAlerts.map((alert) => (
+                  <div key={alert.id} className={`${styles.alertRow} ${styles[`sev_${alert.severity.toLowerCase()}`]}`}>
+                    <div className={styles.alertRowInfo}>
+                      <strong>{alert.deviceId}</strong>
+                      <span>{alert.message}</span>
+                      <small>{new Date(alert.createdAt).toLocaleString('fr-FR')}</small>
+                    </div>
+                    <div className={styles.alertRowMeta}>
+                      <span className={`${styles.alertStatusBadge} ${styles[`ast_${(alert.status ?? 'ACTIVE').toLowerCase()}`]}`}>
+                        {STATUS_LABELS[alert.status ?? 'ACTIVE']}
+                      </span>
+                      {alert.assignedToName && (
+                        <span className={styles.assignedName}>{alert.assignedToName}</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Recent resolutions */}
+              {resolvedAlerts.length > 0 && (
+                <>
+                  <h3 className={styles.subTitle}>Résolutions récentes</h3>
+                  <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th>Alerte</th>
+                          <th>Résolu par</th>
+                          <th>Date</th>
+                          <th>Durée</th>
+                          <th>Note d'intervention</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {resolvedAlerts.map((alert) => {
+                          const duration = alert.assignedAt && alert.resolvedAt
+                            ? new Date(alert.resolvedAt).getTime() - new Date(alert.assignedAt).getTime()
+                            : null;
+                          return (
+                            <tr key={alert.id}>
+                              <td>
+                                <strong>{alert.deviceId}</strong>
+                                <br />
+                                <small>{alert.message}</small>
+                              </td>
+                              <td>{alert.resolvedByName ?? '—'}</td>
+                              <td>{alert.resolvedAt ? new Date(alert.resolvedAt).toLocaleString('fr-FR') : '—'}</td>
+                              <td>{duration != null ? formatDuration(duration) : '—'}</td>
+                              <td className={styles.noteCell}>{alert.resolutionNote ?? '—'}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+
+              {/* Per-technician stats */}
+              {technicians.length > 0 && (
+                <>
+                  <h3 className={styles.subTitle}>Performance des techniciens</h3>
+                  <div className={styles.techStatCards}>
+                    {techStats.map(({ tech, count, avgMs }) => (
+                      <div key={tech.id} className={styles.techStatCard}>
+                        <div className={styles.techStatName}>{tech.name}</div>
+                        <div className={styles.techStatDetail}>
+                          <span className={styles.techStatCount}>{count}</span>
+                          <span className={styles.techStatLabel}>résolution(s)</span>
+                        </div>
+                        {count > 0 && avgMs > 0 && (
+                          <div className={styles.techStatAvg}>
+                            Temps moyen : <strong>{formatDuration(avgMs)}</strong>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </section>
           )}
         </main>

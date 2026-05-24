@@ -153,15 +153,248 @@
   color: #607d8b;
 }
 
-.alert button {
+.alertContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.alertAction {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Action buttons */
+.btnAssign {
   min-height: 32px;
-  padding: 0 10px;
+  padding: 0 12px;
+  border: 1px solid #1976d2;
+  border-radius: 8px;
+  color: #1565c0;
+  background: #e3f2fd;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btnAssign:hover { background: #bbdefb; }
+
+.btnStart {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  color: #92400e;
+  background: #fef3c7;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btnStart:hover { background: #fde68a; }
+
+.btnResolve {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #16a34a;
+  border-radius: 8px;
+  color: #14532d;
+  background: #dcfce7;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btnResolve:hover { background: #bbf7d0; }
+
+/* Status badges */
+.statusBadge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #e2e8f0;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.statusActive { background: #fef9c3; color: #713f12; }
+.statusAssigned { background: #dbeafe; color: #1e40af; }
+.statusInProgress { background: #fef3c7; color: #92400e; }
+.statusResolved { background: #d1fae5; color: #065f46; }
+
+/* Modals */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.modal {
+  width: 100%;
+  max-width: 460px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  overflow: hidden;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #e8f0f4;
+}
+
+.modalHeader h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: #1e293b;
+}
+
+.modalSub {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: #607d8b;
+}
+
+.closeBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #607d8b;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.closeBtn:hover { background: #f1f5f9; }
+
+.modalBody {
+  padding: 18px 20px;
+}
+
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid #e8f0f4;
+  background: #f8fafc;
+}
+
+/* Technician picker */
+.techList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.techOption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #d9e4ea;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.techOption input[type="radio"] { display: none; }
+
+.techOption:hover { border-color: #90caf9; background: #f0f7ff; }
+
+.techSelected { border-color: #1976d2 !important; background: #e3f2fd !important; }
+
+.techOption div { display: flex; flex-direction: column; gap: 2px; }
+.techOption strong { font-size: 0.9rem; color: #1e293b; }
+.techOption small { font-size: 0.78rem; color: #607d8b; }
+
+.noTech {
+  color: #607d8b;
+  font-size: 0.88rem;
+  text-align: center;
+  padding: 12px 0;
+}
+
+/* Resolve form */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field span {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #34515e;
+}
+
+.field em {
+  font-weight: 400;
+  color: #90a4ae;
+}
+
+.noteTextarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d9e4ea;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+  color: #1e293b;
+}
+
+.noteTextarea:focus {
+  outline: none;
+  border-color: #1976d2;
+  box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.1);
+}
+
+/* Modal buttons */
+.cancelBtn {
+  padding: 0 16px;
+  min-height: 36px;
   border: 1px solid #cfdde4;
   border-radius: 8px;
-  color: #34515e;
   background: #ffffff;
-  font-weight: 800;
+  color: #34515e;
+  font-weight: 700;
+  cursor: pointer;
 }
+
+.cancelBtn:hover { background: #f1f5f9; }
+
+.saveBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  min-height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: #1976d2;
+  color: #ffffff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.saveBtn:hover:not(:disabled) { background: #1565c0; }
+.saveBtn:disabled { background: #b0bec5; cursor: not-allowed; }
 
 .warning {
   border-left-color: #f9a825;

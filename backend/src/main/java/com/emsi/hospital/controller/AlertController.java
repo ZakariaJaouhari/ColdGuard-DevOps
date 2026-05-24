@@ -1,6 +1,7 @@
 package com.emsi.hospital.controller;
 
 import com.emsi.hospital.dto.AlertResponse;
+import com.emsi.hospital.dto.ResolveAlertRequest;
 import com.emsi.hospital.model.AppUser;
 import com.emsi.hospital.model.Refrigerator;
 import com.emsi.hospital.repository.AppUserRepository;
@@ -9,6 +10,7 @@ import com.emsi.hospital.util.TokenUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -44,8 +46,20 @@ public class AlertController {
         return alertService.getAlerts(resolved);
     }
 
+    @PatchMapping("/{id}/start")
+    public AlertResponse startIntervention(
+            @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String auth) {
+        Long userId = TokenUtils.extractUserId(auth);
+        return alertService.startIntervention(id, userId);
+    }
+
     @PatchMapping("/{id}/resolve")
-    public AlertResponse resolve(@PathVariable Long id) {
-        return alertService.resolve(id);
+    public AlertResponse resolve(
+            @PathVariable Long id,
+            @RequestBody ResolveAlertRequest request,
+            @RequestHeader(value = "Authorization", required = false) String auth) {
+        Long userId = TokenUtils.extractUserId(auth);
+        return alertService.resolve(id, userId, request.note());
     }
 }

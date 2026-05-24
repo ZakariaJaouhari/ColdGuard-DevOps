@@ -9,6 +9,14 @@ public record AlertResponse(
         String severity,
         String message,
         Instant createdAt,
-        boolean resolved
+        boolean resolved,
+        String status,
+        Long assignedToId,
+        String assignedToName,
+        Instant assignedAt,
+        Long resolvedById,
+        String resolvedByName,
+        Instant resolvedAt,
+        String resolutionNote
 ) {
 }

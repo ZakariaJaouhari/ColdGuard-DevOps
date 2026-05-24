@@ -16,7 +16,8 @@ interface HospitalDataState {
   wsConnected: boolean;
   refresh: () => Promise<void>;
   simulateReading: () => Promise<void>;
-  resolveAlert: (id: number) => Promise<void>;
+  resolveAlert: (id: number, note: string) => Promise<void>;
+  startIntervention: (id: number) => Promise<void>;
 }
 
 export function useHospitalData(routeDeviceId?: string): HospitalDataState {
@@ -117,7 +118,7 @@ export function useHospitalData(routeDeviceId?: string): HospitalDataState {
           const alert = JSON.parse(message.body) as AlertItem;
           if (assignedFridgeIds && assignedFridgeIds.length > 0 && !assignedFridgeIds.includes(alert.deviceId)) return;
           setAlerts((current) => {
-            if (alert.resolved) {
+            if (alert.resolved || alert.status === 'RESOLVED') {
               return current.filter((item) => item.id !== alert.id);
             }
             const exists = current.some((item) => item.id === alert.id);
@@ -157,9 +158,14 @@ export function useHospitalData(routeDeviceId?: string): HospitalDataState {
     }
   }, [fridges, refresh, selectedFridge, wsConnected]);
 
-  const resolveAlert = useCallback(async (id: number) => {
-    await api.patch(`/alerts/${id}/resolve`);
+  const resolveAlert = useCallback(async (id: number, note: string) => {
+    await api.patch(`/alerts/${id}/resolve`, { note });
     setAlerts((current) => current.filter((alert) => alert.id !== id));
+  }, []);
+
+  const startIntervention = useCallback(async (id: number) => {
+    const { data } = await api.patch<AlertItem>(`/alerts/${id}/start`);
+    setAlerts((current) => current.map((a) => (a.id === id ? data : a)));
   }, []);
 
   return {
@@ -175,5 +181,6 @@ export function useHospitalData(routeDeviceId?: string): HospitalDataState {
     refresh,
     simulateReading,
     resolveAlert,
+    startIntervention,
   };
 }

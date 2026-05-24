@@ -432,3 +432,264 @@
   background: #fafffe;
   border-top: 1px solid #e0f2f1;
 }
+
+/* ── Alerts section ── */
+.navBadgeAlert {
+  background: #fecaca;
+  color: #b91c1c;
+}
+
+.alertStats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  padding: 20px 24px 0;
+}
+
+.statCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border-radius: 10px;
+  border: 1px solid #e0e7ef;
+  background: #fafbfc;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #546e7a;
+}
+
+.statNum {
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.statActive { border-color: #fca5a5; background: #fff7f7; color: #b91c1c; }
+.statAssigned { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+.statInProgress { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
+.statResolved { border-color: #6ee7b7; background: #f0fdf4; color: #065f46; }
+
+.subTitle {
+  margin: 20px 24px 12px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #607d8b;
+}
+
+.alertRows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 24px;
+}
+
+.alertRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border-left: 4px solid #78909c;
+  background: #f9fbfc;
+  border: 1px solid #e8f0f4;
+  border-left: 4px solid #78909c;
+}
+
+.sev_critical { border-left-color: #c62828; }
+.sev_warning { border-left-color: #f9a825; }
+
+.alertRowInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alertRowInfo strong { font-size: 0.9rem; color: #1e293b; }
+.alertRowInfo span { font-size: 0.85rem; color: #475569; }
+.alertRowInfo small { font-size: 0.77rem; color: #94a3b8; }
+
+.alertRowMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.alertStatusBadge {
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.ast_active { background: #fef9c3; color: #713f12; }
+.ast_assigned { background: #dbeafe; color: #1e40af; }
+.ast_in_progress { background: #fef3c7; color: #92400e; }
+.ast_resolved { background: #d1fae5; color: #065f46; }
+
+.assignedName {
+  font-size: 0.8rem;
+  color: #1e40af;
+  font-weight: 600;
+}
+
+.alertRowAction {
+  flex-shrink: 0;
+}
+
+.assignBtn {
+  padding: 0 12px;
+  height: 30px;
+  border: 1px solid #1976d2;
+  border-radius: 7px;
+  background: #e3f2fd;
+  color: #1565c0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.assignBtn:hover { background: #bbdefb; }
+
+.inlineAssign {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.techSelect {
+  padding: 5px 8px;
+  border: 1px solid #cfd8dc;
+  border-radius: 7px;
+  font-size: 0.83rem;
+  background: #fff;
+  color: #1e293b;
+}
+
+.confirmBtn {
+  padding: 0 10px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: #00695c;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.confirmBtn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.iconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #cfd8dc;
+  border-radius: 7px;
+  background: #fff;
+  color: #607d8b;
+  cursor: pointer;
+}
+
+/* Table */
+.tableWrap {
+  overflow-x: auto;
+  padding: 0 24px 20px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 600px;
+  font-size: 0.88rem;
+}
+
+.table th {
+  padding: 10px 12px;
+  border-bottom: 2px solid #e0e7ef;
+  text-align: left;
+  font-size: 0.77rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #607d8b;
+}
+
+.table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0f4f8;
+  color: #34515e;
+  vertical-align: top;
+}
+
+.noteCell {
+  max-width: 280px;
+  font-size: 0.83rem;
+  color: #475569;
+}
+
+/* Tech stats */
+.techStatCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  padding: 0 24px 24px;
+}
+
+.techStatCard {
+  padding: 16px;
+  border: 1px solid #e0e7ef;
+  border-radius: 10px;
+  background: #fafbfc;
+}
+
+.techStatName {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1a2a3a;
+  margin-bottom: 10px;
+}
+
+.techStatDetail {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.techStatCount {
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: #00695c;
+  line-height: 1;
+}
+
+.techStatLabel {
+  font-size: 0.78rem;
+  color: #607d8b;
+}
+
+.techStatAvg {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: #607d8b;
+}
+
+@media (max-width: 900px) {
+  .alertStats { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .alertStats { grid-template-columns: 1fr 1fr; }
+  .alertRow { flex-wrap: wrap; }
+}

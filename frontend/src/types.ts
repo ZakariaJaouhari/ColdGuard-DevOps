@@ -1,5 +1,6 @@
 export type FridgeStatus = 'OK' | 'WARNING' | 'CRITICAL' | 'UNKNOWN';
 export type AlertSeverity = 'OK' | 'WARNING' | 'CRITICAL' | 'UNKNOWN';
+export type AlertStatus = 'ACTIVE' | 'IN_PROGRESS' | 'RESOLVED';
 
 export interface User {
   id: string;
@@ -44,4 +45,12 @@ export interface AlertItem {
   message: string;
   createdAt: string;
   resolved: boolean;
+  status: AlertStatus;
+  assignedToId?: number;
+  assignedToName?: string;
+  assignedAt?: string;
+  resolvedById?: number;
+  resolvedByName?: string;
+  resolvedAt?: string;
+  resolutionNote?: string;
 }

@@ -44,6 +44,8 @@ final class HospitalMapping {
     }
 
     static AlertResponse toAlertResponse(Alert alert) {
+        var assignedTo = alert.getAssignedTo();
+        var resolvedBy = alert.getResolvedBy();
         return new AlertResponse(
                 alert.getId(),
                 alert.getDeviceId(),
@@ -51,7 +53,15 @@ final class HospitalMapping {
                 alert.getSeverity(),
                 alert.getMessage(),
                 alert.getCreatedAt(),
-                alert.isResolved()
+                alert.isResolved(),
+                alert.getStatus() != null ? alert.getStatus().name() : "ACTIVE",
+                assignedTo != null ? assignedTo.getId() : null,
+                assignedTo != null ? assignedTo.getName() : null,
+                alert.getAssignedAt(),
+                resolvedBy != null ? resolvedBy.getId() : null,
+                resolvedBy != null ? resolvedBy.getName() : null,
+                alert.getResolvedAt(),
+                alert.getResolutionNote()
         );
     }
 }
