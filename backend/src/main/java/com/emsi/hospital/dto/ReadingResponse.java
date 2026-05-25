@@ -7,7 +7,6 @@ public record ReadingResponse(
         String deviceId,
         double temperature,
         double humidity,
-        boolean doorOpen,
         int battery,
         Instant recordedAt
 ) {

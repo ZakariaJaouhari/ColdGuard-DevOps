@@ -1,0 +1,229 @@
+.wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Map fills the entire container */
+.bigMap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Hint overlay — shown when no fridge selected */
+.hint {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  border: 1px solid #d0dde6;
+  border-radius: 8px;
+  padding: 10px 20px;
+  color: #78909c;
+  font-size: 0.86rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 3-panel overlay at the bottom of the map */
+.panels {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  right: 20px;
+  z-index: 1000;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.panel {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border: 1px solid #d9e4ea;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 280px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(16, 32, 39, 0.14);
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #edf2f7;
+  flex-shrink: 0;
+}
+
+.panelTitle {
+  font-size: 0.73rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #607d8b;
+}
+
+/* ── Status badge ── */
+.badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.status_ok       { background: #e0f2f1; color: #00695c; }
+.status_warning  { background: #fff3e0; color: #e65100; }
+.status_critical { background: #ffebee; color: #c62828; }
+.status_unknown  { background: #eceff1; color: #546e7a; }
+
+/* ── Info panel top row ── */
+.infoTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.statusDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot_ok       { background: #00897b; box-shadow: 0 0 0 3px rgba(0,137,123,0.2); }
+.dot_warning  { background: #f57f17; box-shadow: 0 0 0 3px rgba(245,127,23,0.2); }
+.dot_critical { background: #c62828; box-shadow: 0 0 0 3px rgba(198,40,40,0.2); }
+.dot_unknown  { background: #607d8b; box-shadow: 0 0 0 3px rgba(96,125,139,0.2); }
+
+.infoName {
+  flex: 1;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1a2a3a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Location row ── */
+.infoLocation {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: #78909c;
+  font-weight: 500;
+  padding: 6px 0;
+  border-bottom: 1px solid #f0f4f8;
+}
+
+/* ── Metric blocks ── */
+.metricRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  flex: 1;
+}
+
+.metricBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px 8px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.metricTemp {
+  background: linear-gradient(135deg, #e0f2f1 0%, #b2dfdb 100%);
+  color: #00695c;
+}
+
+.metricHum {
+  background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+  color: #1565c0;
+}
+
+.metricValue {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.metricLabel {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.75;
+}
+
+.metricHint {
+  font-size: 0.68rem;
+  opacity: 0.6;
+  font-weight: 500;
+}
+
+/* ── Chart panel (panel 2) ── */
+.chartArea {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.dimText {
+  color: #90a4ae;
+  font-size: 0.86rem;
+}
+
+/* ── Mini-map (panel 3) ── */
+.miniMapWrap {
+  flex: 1;
+  min-height: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.miniMapWrap > div {
+  height: 100% !important;
+  min-height: unset !important;
+}
+
+@media (max-width: 1000px) {
+  .panels {
+    grid-template-columns: 1fr 1fr;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+  }
+  .panel:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .panels {
+    grid-template-columns: 1fr;
+  }
+  .panel:not(:first-child) {
+    display: none;
+  }
+}

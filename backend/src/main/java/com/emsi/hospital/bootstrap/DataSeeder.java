@@ -33,23 +33,22 @@ public class DataSeeder implements CommandLineRunner {
         seedUser("technicien@hospital.com", "tech123", "Technicien Bloc A", "technician");
 
         List<TelemetryMessage> seedReadings = List.of(
-                message("FRIDGE-001", 4.2, 57.0, false, 96),
-                message("FRIDGE-002", 7.4, 60.0, false, 88),
-                message("FRIDGE-003", 9.1, 64.5, false, 77),
-                message("FRIDGE-004", 3.6, 53.0, false, 91),
-                message("FRIDGE-005", 5.8, 58.0, false, 84)
+                message("FRIDGE-001", 4.2, 57.0, 96),
+                message("FRIDGE-002", 7.4, 60.0, 88),
+                message("FRIDGE-003", 9.1, 64.5, 77),
+                message("FRIDGE-004", 3.6, 53.0, 91),
+                message("FRIDGE-005", 5.8, 58.0, 84)
         );
         seedReadings.stream()
                 .filter(message -> refrigeratorRepository.findByDeviceId(message.getDeviceId()).isEmpty())
                 .forEach(message -> telemetryService.ingest(message, "seed"));
     }
 
-    private TelemetryMessage message(String deviceId, double temperature, double humidity, boolean doorOpen, int battery) {
+    private TelemetryMessage message(String deviceId, double temperature, double humidity, int battery) {
         TelemetryMessage message = new TelemetryMessage();
         message.setDeviceId(deviceId);
         message.setTemperature(temperature);
         message.setHumidity(humidity);
-        message.setDoorOpen(doorOpen);
         message.setBattery(battery);
         return message;
     }

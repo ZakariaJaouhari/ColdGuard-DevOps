@@ -22,7 +22,6 @@ final class HospitalMapping {
                 refrigerator.getMaxTemperature(),
                 refrigerator.getLastTemperature(),
                 refrigerator.getLastHumidity(),
-                refrigerator.getDoorOpen(),
                 refrigerator.getBattery(),
                 refrigerator.getLastSeenAt(),
                 refrigerator.getStatus(),
@@ -37,7 +36,6 @@ final class HospitalMapping {
                 reading.getDeviceId(),
                 reading.getTemperature(),
                 reading.getHumidity(),
-                reading.isDoorOpen(),
                 reading.getBattery(),
                 reading.getRecordedAt()
         );

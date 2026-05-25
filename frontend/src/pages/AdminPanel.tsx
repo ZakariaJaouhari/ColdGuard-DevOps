@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Bell, CheckCircle, Clock, Plus, Save, Settings, Thermometer, Users, X } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCircle, Clock, Map, Plus, Save, Settings, Thermometer, Users, X } from 'lucide-react';
 
 import api from '../api/axios';
+import AdminMapView from '../components/AdminMapView';
 import Header from '../components/Header';
 import { logout } from '../features/auth/authSlice';
 import { useAppDispatch } from '../hooks/redux';
 import type { AlertItem, AlertStatus, Refrigerator, User } from '../types';
 import styles from './AdminPanel.module.css';
 
-type ActiveSection = 'technicians' | 'refrigerators' | 'alerts';
+type ActiveSection = 'technicians' | 'refrigerators' | 'alerts' | 'map';
 
 interface TechForm {
   name: string;
@@ -232,10 +233,17 @@ export default function AdminPanel() {
                 <span className={`${styles.navBadge} ${styles.navBadgeAlert}`}>{activeAlerts.length}</span>
               )}
             </button>
+            <button
+              className={`${styles.navItem} ${activeSection === 'map' ? styles.navActive : ''}`}
+              onClick={() => setActiveSection('map')}
+            >
+              <Map size={18} />
+              Carte
+            </button>
           </nav>
         </aside>
 
-        <main className={styles.main}>
+        <main className={`${styles.main} ${activeSection === 'map' ? styles.mainMap : ''}`}>
           {error && <div className={styles.error}>{error}</div>}
 
           {/* ── TECHNICIENS ── */}
@@ -434,6 +442,11 @@ export default function AdminPanel() {
                 ))}
               </div>
             </section>
+          )}
+
+          {/* ── CARTE ── */}
+          {activeSection === 'map' && (
+            <AdminMapView fridges={fridges} />
           )}
 
           {/* ── ALERTES ── */}

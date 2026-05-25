@@ -14,9 +14,10 @@ import type { Reading, Refrigerator } from '../types';
 interface ReadingChartProps {
   readings: Reading[];
   fridge?: Refrigerator;
+  height?: number;
 }
 
-function ReadingChart({ readings, fridge }: ReadingChartProps) {
+function ReadingChart({ readings, fridge, height = 310 }: ReadingChartProps) {
   const data = readings.map((reading) => ({
     time: new Date(reading.recordedAt).toLocaleTimeString('fr-FR', {
       hour: '2-digit',
@@ -28,7 +29,7 @@ function ReadingChart({ readings, fridge }: ReadingChartProps) {
   }));
 
   return (
-    <ResponsiveContainer width="100%" height={310}>
+    <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 16, right: 22, bottom: 8, left: 0 }}>
         <CartesianGrid stroke="#e6eef2" vertical={false} />
         <XAxis dataKey="time" tick={{ fontSize: 12, fill: '#607d8b' }} minTickGap={28} />

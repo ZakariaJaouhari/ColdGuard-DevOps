@@ -148,7 +148,6 @@ export function useHospitalData(routeDeviceId?: string): HospitalDataState {
       deviceId,
       temperature: Number(temperature.toFixed(2)),
       humidity: Number(humidity.toFixed(2)),
-      doorOpen: shouldAlert && Math.random() > 0.5,
       battery: Math.max(45, Math.round((selectedFridge?.battery ?? 95) - Math.random() * 2)),
       timestamp: new Date().toISOString(),
     });

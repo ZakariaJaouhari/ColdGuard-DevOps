@@ -11,7 +11,6 @@ public record RefrigeratorResponse(
         double maxTemperature,
         Double lastTemperature,
         Double lastHumidity,
-        Boolean doorOpen,
         Integer battery,
         Instant lastSeenAt,
         String status,

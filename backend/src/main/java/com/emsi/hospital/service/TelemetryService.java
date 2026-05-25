@@ -62,7 +62,6 @@ public class TelemetryService {
         reading.setDeviceId(message.getDeviceId());
         reading.setTemperature(message.getTemperature());
         reading.setHumidity(message.getHumidity());
-        reading.setDoorOpen(Boolean.TRUE.equals(message.getDoorOpen()));
         reading.setBattery(message.getBattery() == null ? 100 : message.getBattery());
         reading.setRecordedAt(recordedAt);
         reading.setSourceTopic(sourceTopic);
@@ -70,7 +69,6 @@ public class TelemetryService {
 
         refrigerator.setLastTemperature(reading.getTemperature());
         refrigerator.setLastHumidity(reading.getHumidity());
-        refrigerator.setDoorOpen(reading.isDoorOpen());
         refrigerator.setBattery(reading.getBattery());
         refrigerator.setLastSeenAt(recordedAt);
         refrigerator.setStatus(computeStatus(refrigerator, reading));
@@ -184,12 +182,12 @@ public class TelemetryService {
     private String computeStatus(Refrigerator refrigerator, SensorReading reading) {
         boolean outsideRange = reading.getTemperature() < refrigerator.getMinTemperature()
                 || reading.getTemperature() > refrigerator.getMaxTemperature();
-        if (reading.isDoorOpen() || outsideRange) {
+        if (outsideRange) {
             double distance = Math.max(
                     refrigerator.getMinTemperature() - reading.getTemperature(),
                     reading.getTemperature() - refrigerator.getMaxTemperature()
             );
-            return distance > 2.0 || reading.isDoorOpen() ? "CRITICAL" : "WARNING";
+            return distance > 2.0 ? "CRITICAL" : "WARNING";
         }
         return "OK";
     }
@@ -204,14 +202,6 @@ public class TelemetryService {
                     refrigerator.getStatus(),
                     "Temperature hors plage: %.1f C (attendu %.1f C a %.1f C)"
                             .formatted(reading.getTemperature(), refrigerator.getMinTemperature(), refrigerator.getMaxTemperature())
-            ));
-        }
-        if (reading.isDoorOpen()) {
-            alerts.add(createAlertOnce(
-                    reading.getDeviceId(),
-                    "DOOR_OPEN",
-                    "CRITICAL",
-                    "Porte detectee ouverte sur " + refrigerator.getLabel()
             ));
         }
         return alerts;

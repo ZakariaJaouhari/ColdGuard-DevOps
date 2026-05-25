@@ -194,7 +194,7 @@ export default function Dashboard() {
               <div className={styles.panelHeader}>
                 <div>
                   <h3>Alertes actives</h3>
-                  <p>Temperature, porte et integrite froide</p>
+                  <p>Temperature et integrite froide</p>
                 </div>
                 <AlertTriangle size={22} />
               </div>
@@ -232,7 +232,6 @@ export default function Dashboard() {
                     <th>Device</th>
                     <th>Temperature</th>
                     <th>Humidite</th>
-                    <th>Porte</th>
                     <th>Batterie</th>
                   </tr>
                 </thead>
@@ -243,7 +242,6 @@ export default function Dashboard() {
                       <td>{reading.deviceId}</td>
                       <td>{reading.temperature.toFixed(1)} C</td>
                       <td>{reading.humidity.toFixed(0)}%</td>
-                      <td>{reading.doorOpen ? 'Ouverte' : 'Fermee'}</td>
                       <td>{reading.battery}%</td>
                     </tr>
                   ))}

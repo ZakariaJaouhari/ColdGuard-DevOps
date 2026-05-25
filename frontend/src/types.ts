@@ -19,7 +19,6 @@ export interface Refrigerator {
   maxTemperature: number;
   lastTemperature: number | null;
   lastHumidity: number | null;
-  doorOpen: boolean | null;
   battery: number | null;
   lastSeenAt: string | null;
   status: FridgeStatus;
@@ -32,7 +31,6 @@ export interface Reading {
   deviceId: string;
   temperature: number;
   humidity: number;
-  doorOpen: boolean;
   battery: number;
   recordedAt: string;
 }

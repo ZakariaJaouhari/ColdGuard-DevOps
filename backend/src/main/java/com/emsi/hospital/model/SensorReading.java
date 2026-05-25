@@ -22,7 +22,6 @@ public class SensorReading {
     private String deviceId;
     private double temperature;
     private double humidity;
-    private boolean doorOpen;
     private int battery;
     private Instant recordedAt;
     private String sourceTopic;
@@ -57,14 +56,6 @@ public class SensorReading {
 
     public void setHumidity(double humidity) {
         this.humidity = humidity;
-    }
-
-    public boolean isDoorOpen() {
-        return doorOpen;
-    }
-
-    public void setDoorOpen(boolean doorOpen) {
-        this.doorOpen = doorOpen;
     }
 
     public int getBattery() {

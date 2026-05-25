@@ -30,7 +30,6 @@ public class Refrigerator {
     private double maxTemperature;
     private Double lastTemperature;
     private Double lastHumidity;
-    private Boolean doorOpen;
     private Integer battery;
     private Instant lastSeenAt;
     private String status;
@@ -99,14 +98,6 @@ public class Refrigerator {
 
     public void setLastHumidity(Double lastHumidity) {
         this.lastHumidity = lastHumidity;
-    }
-
-    public Boolean getDoorOpen() {
-        return doorOpen;
-    }
-
-    public void setDoorOpen(Boolean doorOpen) {
-        this.doorOpen = doorOpen;
     }
 
     public Integer getBattery() {

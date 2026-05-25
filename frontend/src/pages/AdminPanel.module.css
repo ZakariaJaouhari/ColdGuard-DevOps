@@ -96,6 +96,11 @@
   min-width: 0;
 }
 
+.mainMap {
+  padding: 0;
+  overflow: hidden;
+}
+
 .error {
   padding: 12px 16px;
   margin-bottom: 20px;
