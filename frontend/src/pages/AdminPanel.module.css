@@ -690,11 +690,133 @@
   color: #607d8b;
 }
 
+/* ── History section ── */
+.historyControls {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e0e7ef;
+  flex-wrap: wrap;
+}
+
+.historySelectWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.historySelectLabel {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #607d8b;
+}
+
+.historySelect {
+  padding: 8px 12px;
+  border: 1px solid #cfd8dc;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: #fff;
+  color: #1a2a3a;
+  outline: none;
+  cursor: pointer;
+}
+
+.historySelect:focus {
+  border-color: #00695c;
+}
+
+.periodTabs {
+  display: flex;
+  gap: 6px;
+}
+
+.periodTab {
+  padding: 0 16px;
+  height: 36px;
+  border: 1.5px solid #cfd8dc;
+  border-radius: 8px;
+  background: #fff;
+  color: #546e7a;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.periodTab:hover {
+  border-color: #00695c;
+  color: #00695c;
+}
+
+.periodTabActive {
+  background: #00695c;
+  border-color: #00695c;
+  color: #fff;
+}
+
+.historyLoading {
+  text-align: center;
+  padding: 40px;
+  color: #90a4ae;
+  font-size: 0.9rem;
+}
+
+.historyStats {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid #e0e7ef;
+}
+
+.historyStat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 12px;
+  border-right: 1px solid #e0e7ef;
+  text-align: center;
+}
+
+.historyStat:last-child {
+  border-right: none;
+}
+
+.historyStatLabel {
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #90a4ae;
+}
+
+.historyStatValue {
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: #00695c;
+  line-height: 1;
+}
+
+.historyChart {
+  padding: 20px 16px 16px;
+}
+
 @media (max-width: 900px) {
   .alertStats { grid-template-columns: repeat(2, 1fr); }
+  .historyStats { flex-wrap: wrap; }
+  .historyStat { min-width: 50%; border-right: none; border-bottom: 1px solid #e0e7ef; }
 }
 
 @media (max-width: 600px) {
   .alertStats { grid-template-columns: 1fr 1fr; }
   .alertRow { flex-wrap: wrap; }
+  .historyControls { flex-direction: column; align-items: stretch; }
+  .periodTabs { justify-content: stretch; }
+  .periodTab { flex: 1; }
 }

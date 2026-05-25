@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Bell, CheckCircle, Clock, Map, Plus, Save, Settings, Thermometer, Users, X } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCircle, Clock, LineChart, Map, Plus, Save, Settings, Thermometer, Users, X } from 'lucide-react';
 
 import api from '../api/axios';
 import AdminMapView from '../components/AdminMapView';
 import Header from '../components/Header';
+import ReadingChart from '../components/ReadingChart';
 import { logout } from '../features/auth/authSlice';
 import { useAppDispatch } from '../hooks/redux';
-import type { AlertItem, AlertStatus, Refrigerator, User } from '../types';
+import type { AlertItem, AlertStatus, Reading, Refrigerator, User } from '../types';
 import styles from './AdminPanel.module.css';
 
-type ActiveSection = 'technicians' | 'refrigerators' | 'alerts' | 'map';
+type ActiveSection = 'technicians' | 'refrigerators' | 'alerts' | 'map' | 'history';
+type HistoryPeriod = '24h' | '7d' | '30d';
 
 interface TechForm {
   name: string;
@@ -57,6 +59,13 @@ export default function AdminPanel() {
   const [resolvedAlerts, setResolvedAlerts] = useState<AlertItem[]>([]);
   const [alertsLoading, setAlertsLoading] = useState(false);
 
+  // History section state
+  const [historyFridgeId, setHistoryFridgeId] = useState<string>('');
+  const [historyPeriod, setHistoryPeriod] = useState<HistoryPeriod>('24h');
+  const [historyReadings, setHistoryReadings] = useState<Reading[]>([]);
+
+  const [historyLoading, setHistoryLoading] = useState(false);
+
   const technicians = users.filter((u) => u.role === 'technician');
 
   useEffect(() => {
@@ -81,6 +90,19 @@ export default function AdminPanel() {
     }).catch(() => setError('Impossible de charger les alertes'))
       .finally(() => setAlertsLoading(false));
   }, [activeSection]);
+
+  useEffect(() => {
+    if (activeSection !== 'history') return;
+    setHistoryLoading(true);
+    const periodMs: Record<HistoryPeriod, number> = { '24h': 86400000, '7d': 604800000, '30d': 2592000000 };
+    const from = new Date(Date.now() - periodMs[historyPeriod]).toISOString();
+    const params = new URLSearchParams({ from });
+    if (historyFridgeId) params.set('deviceId', historyFridgeId);
+    api.get<Reading[]>(`/history?${params}`)
+      .then((res) => setHistoryReadings(res.data))
+      .catch(() => setError('Impossible de charger l\'historique'))
+      .finally(() => setHistoryLoading(false));
+  }, [activeSection, historyFridgeId, historyPeriod]);
 
   const techStats = technicians.map((tech) => {
     const resolved = resolvedAlerts.filter((a) => a.resolvedById === Number(tech.id));
@@ -239,6 +261,13 @@ export default function AdminPanel() {
             >
               <Map size={18} />
               Carte
+            </button>
+            <button
+              className={`${styles.navItem} ${activeSection === 'history' ? styles.navActive : ''}`}
+              onClick={() => setActiveSection('history')}
+            >
+              <LineChart size={18} />
+              Historique
             </button>
           </nav>
         </aside>
@@ -447,6 +476,87 @@ export default function AdminPanel() {
           {/* ── CARTE ── */}
           {activeSection === 'map' && (
             <AdminMapView fridges={fridges} />
+          )}
+
+          {/* ── HISTORIQUE ── */}
+          {activeSection === 'history' && (
+            <section className={styles.section}>
+              <div className={styles.sectionHeader}>
+                <div>
+                  <h2>Historique des relevés</h2>
+                  <p>Courbes de température et humidité par réfrigérateur</p>
+                </div>
+              </div>
+
+              <div className={styles.historyControls}>
+                <div className={styles.historySelectWrap}>
+                  <label className={styles.historySelectLabel}>Réfrigérateur</label>
+                  <select
+                    className={styles.historySelect}
+                    value={historyFridgeId}
+                    onChange={(e) => setHistoryFridgeId(e.target.value)}
+                  >
+                    <option value="">Tous les réfrigérateurs</option>
+                    {fridges.map((f) => (
+                      <option key={f.deviceId} value={f.deviceId}>{f.label} — {f.location}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={styles.periodTabs}>
+                  {(['24h', '7d', '30d'] as HistoryPeriod[]).map((p) => (
+                    <button
+                      key={p}
+                      className={`${styles.periodTab} ${historyPeriod === p ? styles.periodTabActive : ''}`}
+                      onClick={() => setHistoryPeriod(p)}
+                    >
+                      {p === '24h' ? '24 heures' : p === '7d' ? '7 jours' : '30 jours'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {historyLoading && <div className={styles.historyLoading}>Chargement des données...</div>}
+
+              {!historyLoading && historyReadings.length === 0 && (
+                <div className={styles.empty}>Aucune donnée pour cette période.</div>
+              )}
+
+              {!historyLoading && historyReadings.length > 0 && (() => {
+                const selectedFridge = fridges.find((f) => f.deviceId === historyFridgeId);
+                const temps = historyReadings.map((r) => r.temperature);
+                const hums = historyReadings.map((r) => r.humidity);
+                const minTemp = Math.min(...temps).toFixed(1);
+                const maxTemp = Math.max(...temps).toFixed(1);
+                const avgTemp = (temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1);
+                const avgHum = (hums.reduce((a, b) => a + b, 0) / hums.length).toFixed(1);
+                return (
+                  <>
+                    <div className={styles.historyStats}>
+                      <div className={styles.historyStat}>
+                        <span className={styles.historyStatLabel}>Temp. min</span>
+                        <span className={styles.historyStatValue}>{minTemp}°C</span>
+                      </div>
+                      <div className={styles.historyStat}>
+                        <span className={styles.historyStatLabel}>Temp. max</span>
+                        <span className={styles.historyStatValue}>{maxTemp}°C</span>
+                      </div>
+                      <div className={styles.historyStat}>
+                        <span className={styles.historyStatLabel}>Temp. moyenne</span>
+                        <span className={styles.historyStatValue}>{avgTemp}°C</span>
+                      </div>
+                      <div className={styles.historyStat}>
+                        <span className={styles.historyStatLabel}>Humidité moy.</span>
+                        <span className={styles.historyStatValue}>{avgHum}%</span>
+                      </div>
+                    </div>
+                    <div className={styles.historyChart}>
+                      <ReadingChart readings={historyReadings} fridge={selectedFridge} height={320} period={historyPeriod} />
+                    </div>
+                  </>
+                );
+              })()}
+            </section>
           )}
 
           {/* ── ALERTES ── */}

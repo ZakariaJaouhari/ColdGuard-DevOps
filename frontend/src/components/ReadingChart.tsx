@@ -11,19 +11,29 @@ import {
 } from 'recharts';
 import type { Reading, Refrigerator } from '../types';
 
+type Period = '24h' | '7d' | '30d';
+
 interface ReadingChartProps {
   readings: Reading[];
   fridge?: Refrigerator;
   height?: number;
+  period?: Period;
 }
 
-function ReadingChart({ readings, fridge, height = 310 }: ReadingChartProps) {
+function formatTick(iso: string, period: Period): string {
+  const d = new Date(iso);
+  if (period === '7d') {
+    return d.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  }
+  if (period === '30d') {
+    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+  }
+  return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function ReadingChart({ readings, fridge, height = 310, period = '24h' }: ReadingChartProps) {
   const data = readings.map((reading) => ({
-    time: new Date(reading.recordedAt).toLocaleTimeString('fr-FR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    }),
+    time: formatTick(reading.recordedAt, period),
     temperature: Number(reading.temperature.toFixed(2)),
     humidity: Number(reading.humidity.toFixed(2)),
   }));

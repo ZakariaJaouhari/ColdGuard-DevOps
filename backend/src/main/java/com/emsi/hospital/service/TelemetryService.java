@@ -13,6 +13,7 @@ import com.emsi.hospital.repository.AlertRepository;
 import com.emsi.hospital.repository.RefrigeratorRepository;
 import com.emsi.hospital.repository.SensorReadingRepository;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -151,6 +152,18 @@ public class TelemetryService {
             return getLatestReadings(safeLimit);
         }
         return getReadings(deviceId, safeLimit);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReadingResponse> getHistoryFrom(String deviceId, Instant from) {
+        Pageable cap = PageRequest.of(0, 800);
+        List<SensorReading> readings;
+        if (deviceId == null || deviceId.isBlank()) {
+            readings = readingRepository.findByRecordedAtAfterOrderByRecordedAtAsc(from, cap);
+        } else {
+            readings = readingRepository.findByDeviceIdAndRecordedAtAfterOrderByRecordedAtAsc(deviceId, from, cap);
+        }
+        return readings.stream().map(HospitalMapping::toReadingResponse).toList();
     }
 
     private Refrigerator createDefaultRefrigerator(String deviceId) {
