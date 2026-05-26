@@ -7,6 +7,7 @@ import com.emsi.hospital.dto.TelemetryMessage;
 import com.emsi.hospital.dto.UpdateFridgeLocationRequest;
 import com.emsi.hospital.dto.UpdateFridgeRequest;
 import com.emsi.hospital.model.Alert;
+import com.emsi.hospital.model.AlertStatus;
 import com.emsi.hospital.model.Refrigerator;
 import com.emsi.hospital.model.SensorReading;
 import com.emsi.hospital.repository.AlertRepository;
@@ -24,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class TelemetryService {
@@ -207,8 +209,9 @@ public class TelemetryService {
 
     private List<AlertResponse> createAlertsIfNeeded(Refrigerator refrigerator, SensorReading reading) {
         List<AlertResponse> alerts = new ArrayList<>();
-        if (reading.getTemperature() < refrigerator.getMinTemperature()
-                || reading.getTemperature() > refrigerator.getMaxTemperature()) {
+        boolean outOfRange = reading.getTemperature() < refrigerator.getMinTemperature()
+                || reading.getTemperature() > refrigerator.getMaxTemperature();
+        if (outOfRange) {
             alerts.add(createAlertOnce(
                     reading.getDeviceId(),
                     "TEMPERATURE",
@@ -216,8 +219,65 @@ public class TelemetryService {
                     "Temperature hors plage: %.1f C (attendu %.1f C a %.1f C)"
                             .formatted(reading.getTemperature(), refrigerator.getMinTemperature(), refrigerator.getMaxTemperature())
             ));
+            autoResolveTrend(reading.getDeviceId());
+        } else {
+            checkTemperatureTrend(refrigerator).ifPresent(alerts::add);
         }
         return alerts;
+    }
+
+    private Optional<AlertResponse> checkTemperatureTrend(Refrigerator refrigerator) {
+        List<SensorReading> recent = readingRepository.findByDeviceIdOrderByRecordedAtDesc(
+                refrigerator.getDeviceId(), PageRequest.of(0, 10));
+
+        if (recent.size() < 5) {
+            return Optional.empty();
+        }
+
+        Instant base = recent.get(recent.size() - 1).getRecordedAt();
+        int n = recent.size();
+        double sumT = 0, sumY = 0, sumTY = 0, sumT2 = 0;
+        for (SensorReading r : recent) {
+            double t = (r.getRecordedAt().toEpochMilli() - base.toEpochMilli()) / 1000.0;
+            double y = r.getTemperature();
+            sumT += t;
+            sumY += y;
+            sumTY += t * y;
+            sumT2 += t * t;
+        }
+
+        double denom = n * sumT2 - sumT * sumT;
+        if (Math.abs(denom) < 1e-9) {
+            autoResolveTrend(refrigerator.getDeviceId());
+            return Optional.empty();
+        }
+
+        double slopePerSecond = (n * sumTY - sumT * sumY) / denom;
+        double currentTemp = recent.get(0).getTemperature();
+        double maxTemp = refrigerator.getMaxTemperature();
+
+        if (slopePerSecond > 0.001 && currentTemp < maxTemp) {
+            double secondsToMax = (maxTemp - currentTemp) / slopePerSecond;
+            long minutesToMax = Math.round(secondsToMax / 60.0);
+            if (minutesToMax >= 0 && minutesToMax <= 20) {
+                String message = "Tendance a la hausse : depassement prevu dans ~%d min (+%.2f C/min)"
+                        .formatted(minutesToMax, slopePerSecond * 60);
+                return Optional.of(createAlertOnce(refrigerator.getDeviceId(), "TEMPERATURE_TREND", "WARNING", message));
+            }
+        }
+
+        autoResolveTrend(refrigerator.getDeviceId());
+        return Optional.empty();
+    }
+
+    private void autoResolveTrend(String deviceId) {
+        alertRepository.findTopByDeviceIdAndTypeAndResolvedFalseOrderByCreatedAtDesc(deviceId, "TEMPERATURE_TREND")
+                .ifPresent(alert -> {
+                    alert.setResolved(true);
+                    alert.setStatus(AlertStatus.RESOLVED);
+                    alert.setResolvedAt(Instant.now());
+                    alertRepository.save(alert);
+                });
     }
 
     private AlertResponse createAlertOnce(String deviceId, String type, String severity, String message) {

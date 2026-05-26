@@ -404,6 +404,25 @@
   border-left-color: #c62828;
 }
 
+.temperature_trend {
+  border-left-color: #fb8c00;
+  background: #fff8f0;
+}
+
+.predBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: #fff3e0;
+  border: 1px solid #fb8c00;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #e65100;
+  margin-bottom: 4px;
+}
+
 .ok,
 .unknown {
   border-left-color: #78909c;

@@ -202,8 +202,11 @@ export default function Dashboard() {
               <div className={styles.alerts}>
                 {alerts.length === 0 && <div className={styles.empty}>Aucune alerte active.</div>}
                 {alerts.map((alert) => (
-                  <article key={alert.id} className={`${styles.alert} ${styles[alert.severity.toLowerCase()]}`}>
+                  <article key={alert.id} className={`${styles.alert} ${styles[alert.type === 'TEMPERATURE_TREND' ? 'temperature_trend' : alert.severity.toLowerCase()]}`}>
                     <div className={styles.alertContent}>
+                      {alert.type === 'TEMPERATURE_TREND' && (
+                        <span className={styles.predBadge}>Prédictif</span>
+                      )}
                       <strong>{alert.deviceId}</strong>
                       <p>{alert.message}</p>
                       <small>{new Date(alert.createdAt).toLocaleString('fr-FR')}</small>
