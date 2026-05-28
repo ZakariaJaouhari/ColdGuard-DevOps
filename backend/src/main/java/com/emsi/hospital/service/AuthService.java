@@ -8,13 +8,13 @@ import com.emsi.hospital.model.AppUser;
 import com.emsi.hospital.model.Refrigerator;
 import com.emsi.hospital.repository.AppUserRepository;
 import com.emsi.hospital.repository.RefrigeratorRepository;
+import com.emsi.hospital.util.PasswordUtils;
+import com.emsi.hospital.util.TokenUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 
 import static org.springframework.http.HttpStatus.CONFLICT;
@@ -34,8 +34,13 @@ public class AuthService {
 
     public LoginResponse login(LoginRequest request) {
         AppUser appUser = userRepository.findByEmailIgnoreCase(request.email())
-                .filter(user -> user.getPassword().equals(request.password()))
+                .filter(user -> PasswordUtils.matches(request.password(), user.getPassword()))
                 .orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "Email ou mot de passe incorrect"));
+
+        if (PasswordUtils.needsUpgrade(appUser.getPassword())) {
+            appUser.setPassword(PasswordUtils.hash(request.password()));
+            appUser = userRepository.save(appUser);
+        }
 
         UserResponse user = toResponse(appUser);
         return new LoginResponse(user, createDemoToken(user));
@@ -54,7 +59,7 @@ public class AuthService {
 
         AppUser user = new AppUser();
         user.setEmail(request.email());
-        user.setPassword(request.password());
+        user.setPassword(PasswordUtils.hash(request.password()));
         user.setName(request.name());
         user.setRole(request.role());
         if (request.assignedFridgeIds() != null && !request.assignedFridgeIds().isEmpty()) {
@@ -72,10 +77,12 @@ public class AuthService {
     }
 
     private String createDemoToken(UserResponse user) {
-        String payload = """
-                {"sub":"%s","email":"%s","role":"%s","exp":%d}
-                """.formatted(user.id(), user.email(), user.role(), Instant.now().plusSeconds(3600).toEpochMilli());
-        return Base64.getEncoder().encodeToString(payload.getBytes(StandardCharsets.UTF_8));
+        return TokenUtils.createToken(
+                Long.parseLong(user.id()),
+                user.email(),
+                user.role(),
+                Instant.now().plusSeconds(3600).toEpochMilli()
+        );
     }
 
     private UserResponse toResponse(AppUser user) {

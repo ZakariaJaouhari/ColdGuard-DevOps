@@ -34,6 +34,7 @@ public class AlertController {
     public List<AlertResponse> getAlerts(
             @RequestParam(required = false) Boolean resolved,
             @RequestHeader(value = "Authorization", required = false) String auth) {
+        TokenUtils.requireAuthenticated(auth);
         Long userId = TokenUtils.extractUserId(auth);
         if (userId != null) {
             AppUser user = userRepository.findById(userId).orElse(null);
@@ -50,6 +51,7 @@ public class AlertController {
     public AlertResponse startIntervention(
             @PathVariable Long id,
             @RequestHeader(value = "Authorization", required = false) String auth) {
+        TokenUtils.requireAuthenticated(auth);
         Long userId = TokenUtils.extractUserId(auth);
         return alertService.startIntervention(id, userId);
     }
@@ -59,6 +61,7 @@ public class AlertController {
             @PathVariable Long id,
             @RequestBody ResolveAlertRequest request,
             @RequestHeader(value = "Authorization", required = false) String auth) {
+        TokenUtils.requireAuthenticated(auth);
         Long userId = TokenUtils.extractUserId(auth);
         return alertService.resolve(id, userId, request.note());
     }
