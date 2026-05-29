@@ -224,7 +224,7 @@ export default function Dashboard() {
             <div className={styles.panelHeader}>
               <div>
                 <h3>Historique des mesures</h3>
-                <p>Mesures stockees en base H2 depuis le flux MQTT</p>
+                <p>Mesures stockees en base depuis le flux MQTT</p>
               </div>
             </div>
             <div className={styles.tableWrap}>

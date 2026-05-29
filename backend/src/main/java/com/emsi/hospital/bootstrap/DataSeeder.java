@@ -2,12 +2,14 @@ package com.emsi.hospital.bootstrap;
 
 import com.emsi.hospital.dto.TelemetryMessage;
 import com.emsi.hospital.model.AppUser;
+import com.emsi.hospital.model.Refrigerator;
 import com.emsi.hospital.repository.AppUserRepository;
 import com.emsi.hospital.repository.RefrigeratorRepository;
 import com.emsi.hospital.service.TelemetryService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Component
@@ -42,6 +44,8 @@ public class DataSeeder implements CommandLineRunner {
         seedReadings.stream()
                 .filter(message -> refrigeratorRepository.findByDeviceId(message.getDeviceId()).isEmpty())
                 .forEach(message -> telemetryService.ingest(message, "seed"));
+
+        assignDefaultTechnicianFridges();
     }
 
     private TelemetryMessage message(String deviceId, double temperature, double humidity, int battery) {
@@ -60,9 +64,22 @@ public class DataSeeder implements CommandLineRunner {
 
         AppUser user = new AppUser();
         user.setEmail(email);
-        user.setPassword(password);
+        user.setPassword(PasswordUtils.hash(password));
         user.setName(name);
         user.setRole(role);
         userRepository.save(user);
+    }
+
+    private void assignDefaultTechnicianFridges() {
+        AppUser technician = userRepository.findByEmailIgnoreCase("technicien@hospital.com").orElse(null);
+        if (technician == null || !technician.getAssignedFridges().isEmpty()) {
+            return;
+        }
+
+        List<Refrigerator> fridges = refrigeratorRepository.findAll();
+        if (!fridges.isEmpty()) {
+            technician.setAssignedFridges(new ArrayList<>(fridges));
+            userRepository.save(technician);
+        }
     }
 }
