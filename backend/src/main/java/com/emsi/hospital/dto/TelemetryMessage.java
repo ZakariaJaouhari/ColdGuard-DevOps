@@ -17,6 +17,7 @@ public class TelemetryMessage {
     private Double humidity;
 
     private Integer battery = 100;
+    private Boolean doorOpen = false;
     private String timestamp;
 
     public String getDeviceId() {
@@ -49,6 +50,14 @@ public class TelemetryMessage {
 
     public void setBattery(Integer battery) {
         this.battery = battery;
+    }
+
+    public Boolean getDoorOpen() {
+        return doorOpen;
+    }
+
+    public void setDoorOpen(Boolean doorOpen) {
+        this.doorOpen = doorOpen;
     }
 
     public String getTimestamp() {

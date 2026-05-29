@@ -37,6 +37,7 @@ final class HospitalMapping {
                 reading.getTemperature(),
                 reading.getHumidity(),
                 reading.getBattery(),
+                reading.isDoorOpen(),
                 reading.getRecordedAt()
         );
     }

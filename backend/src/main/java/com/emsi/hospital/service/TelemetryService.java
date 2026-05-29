@@ -66,6 +66,7 @@ public class TelemetryService {
         reading.setTemperature(message.getTemperature());
         reading.setHumidity(message.getHumidity());
         reading.setBattery(message.getBattery() == null ? 100 : message.getBattery());
+        reading.setDoorOpen(Boolean.TRUE.equals(message.getDoorOpen()));
         reading.setRecordedAt(recordedAt);
         reading.setSourceTopic(sourceTopic);
         SensorReading savedReading = readingRepository.save(reading);

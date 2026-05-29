@@ -32,6 +32,7 @@ export interface Reading {
   temperature: number;
   humidity: number;
   battery: number;
+  doorOpen?: boolean;
   recordedAt: string;
 }
 

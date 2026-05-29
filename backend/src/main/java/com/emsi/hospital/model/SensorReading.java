@@ -5,6 +5,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.Column;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
@@ -23,6 +24,8 @@ public class SensorReading {
     private double temperature;
     private double humidity;
     private int battery;
+    @Column(nullable = false)
+    private boolean doorOpen = false;
     private Instant recordedAt;
     private String sourceTopic;
 
@@ -64,6 +67,14 @@ public class SensorReading {
 
     public void setBattery(int battery) {
         this.battery = battery;
+    }
+
+    public boolean isDoorOpen() {
+        return doorOpen;
+    }
+
+    public void setDoorOpen(boolean doorOpen) {
+        this.doorOpen = doorOpen;
     }
 
     public Instant getRecordedAt() {
