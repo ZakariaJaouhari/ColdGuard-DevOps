@@ -46,7 +46,7 @@ public class HistoryController {
     }
 
     private void ensureHistoryAccess(TokenUtils.Principal principal, String deviceId) {
-        if (!"technician".equals(principal.role())) return;
+        if (!"controleur".equals(principal.role())) return;
         if (deviceId == null || deviceId.isBlank()) {
             return;
         }

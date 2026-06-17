@@ -100,12 +100,19 @@ public class MqttSubscriber implements MqttCallbackExtended {
 
     @Override
     public void messageArrived(String sourceTopic, MqttMessage mqttMessage) {
+        String payload = new String(mqttMessage.getPayload(), StandardCharsets.UTF_8);
+        log.info("MQTT message received on [{}]: {}", sourceTopic, payload);
         try {
-            String payload = new String(mqttMessage.getPayload(), StandardCharsets.UTF_8);
             TelemetryMessage telemetryMessage = objectMapper.readValue(payload, TelemetryMessage.class);
+            if (telemetryMessage.getDeviceId() == null || telemetryMessage.getTemperature() == null) {
+                log.warn("MQTT payload missing required fields (deviceId={}, temperature={}) on {}: {}",
+                        telemetryMessage.getDeviceId(), telemetryMessage.getTemperature(), sourceTopic, payload);
+                return;
+            }
             telemetryService.ingest(telemetryMessage, sourceTopic);
+            log.info("Telemetry ingested: deviceId={} temperature={}", telemetryMessage.getDeviceId(), telemetryMessage.getTemperature());
         } catch (Exception exception) {
-            log.warn("Invalid MQTT payload on {}: {}", sourceTopic, exception.getMessage());
+            log.warn("Invalid MQTT payload on {}: {} | payload: {}", sourceTopic, exception.getMessage(), payload);
         }
     }
 

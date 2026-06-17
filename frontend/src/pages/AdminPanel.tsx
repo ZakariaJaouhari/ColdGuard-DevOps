@@ -10,7 +10,7 @@ import { useAppDispatch } from '../hooks/redux';
 import type { AlertItem, AlertStatus, Reading, Refrigerator, User } from '../types';
 import styles from './AdminPanel.module.css';
 
-type ActiveSection = 'technicians' | 'refrigerators' | 'alerts' | 'map' | 'history';
+type ActiveSection = 'controleurs' | 'refrigerators' | 'alerts' | 'map' | 'history';
 type HistoryPeriod = '24h' | '7d' | '30d';
 
 interface TechForm {
@@ -39,7 +39,7 @@ export default function AdminPanel() {
   const dispatch = useAppDispatch();
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [activeSection, setActiveSection] = useState<ActiveSection>('technicians');
+  const [activeSection, setActiveSection] = useState<ActiveSection>('controleurs');
 
   const [users, setUsers] = useState<User[]>([]);
   const [fridges, setFridges] = useState<Refrigerator[]>([]);
@@ -52,6 +52,7 @@ export default function AdminPanel() {
   const [editingFridgeId, setEditingFridgeId] = useState<string | null>(null);
   const [fridgeForm, setFridgeForm] = useState({
     label: '', location: '', minTemperature: '', maxTemperature: '', latitude: '', longitude: '',
+    hospitalPhone: '', controleurPhone: '',
   });
 
   // Alerts section state
@@ -66,7 +67,7 @@ export default function AdminPanel() {
 
   const [historyLoading, setHistoryLoading] = useState(false);
 
-  const technicians = users.filter((u) => u.role === 'technician');
+  const controleurs = users.filter((u) => u.role === 'controleur');
 
   useEffect(() => {
     Promise.all([
@@ -104,7 +105,7 @@ export default function AdminPanel() {
       .finally(() => setHistoryLoading(false));
   }, [activeSection, historyFridgeId, historyPeriod]);
 
-  const techStats = technicians.map((tech) => {
+  const techStats = controleurs.map((tech) => {
     const resolved = resolvedAlerts.filter((a) => a.resolvedById === Number(tech.id));
     const withTimes = resolved.filter((a) => a.assignedAt && a.resolvedAt);
     const avgMs = withTimes.length > 0
@@ -128,7 +129,7 @@ export default function AdminPanel() {
     );
   }
 
-  async function handleCreateTechnician() {
+  async function handleCreateControleur() {
     if (!form.name || !form.email || !form.password) return;
     setSaving(true);
     setError(null);
@@ -137,14 +138,14 @@ export default function AdminPanel() {
         name: form.name,
         email: form.email,
         password: form.password,
-        role: 'technician',
+        role: 'controleur',
         assignedFridgeIds: form.fridgeIds,
       });
       setUsers((prev) => [...prev, data]);
       setForm(EMPTY_FORM);
       setShowForm(false);
     } catch {
-      setError('Erreur lors de la création du technicien');
+      setError('Erreur lors de la création du contrôleur');
     } finally {
       setSaving(false);
     }
@@ -187,6 +188,8 @@ export default function AdminPanel() {
       maxTemperature: String(fridge.maxTemperature),
       latitude: fridge.latitude != null ? String(fridge.latitude) : '',
       longitude: fridge.longitude != null ? String(fridge.longitude) : '',
+      hospitalPhone: fridge.hospitalPhone ?? '',
+      controleurPhone: fridge.controleurPhone ?? '',
     });
   }
 
@@ -201,6 +204,8 @@ export default function AdminPanel() {
         maxTemperature: parseFloat(fridgeForm.maxTemperature) || null,
         latitude: fridgeForm.latitude !== '' ? parseFloat(fridgeForm.latitude) : null,
         longitude: fridgeForm.longitude !== '' ? parseFloat(fridgeForm.longitude) : null,
+        hospitalPhone: fridgeForm.hospitalPhone || null,
+        controleurPhone: fridgeForm.controleurPhone || null,
       });
       setFridges((prev) => prev.map((f) => (f.deviceId === deviceId ? data : f)));
       setEditingFridgeId(null);
@@ -230,12 +235,12 @@ export default function AdminPanel() {
           </div>
           <nav className={styles.sidebarNav}>
             <button
-              className={`${styles.navItem} ${activeSection === 'technicians' ? styles.navActive : ''}`}
-              onClick={() => setActiveSection('technicians')}
+              className={`${styles.navItem} ${activeSection === 'controleurs' ? styles.navActive : ''}`}
+              onClick={() => setActiveSection('controleurs')}
             >
               <Users size={18} />
-              Techniciens
-              <span className={styles.navBadge}>{technicians.length}</span>
+              Contrôleurs
+              <span className={styles.navBadge}>{controleurs.length}</span>
             </button>
             <button
               className={`${styles.navItem} ${activeSection === 'refrigerators' ? styles.navActive : ''}`}
@@ -275,30 +280,30 @@ export default function AdminPanel() {
         <main className={`${styles.main} ${activeSection === 'map' ? styles.mainMap : ''}`}>
           {error && <div className={styles.error}>{error}</div>}
 
-          {/* ── TECHNICIENS ── */}
-          {activeSection === 'technicians' && (
+          {/* ── CONTRÔLEURS ── */}
+          {activeSection === 'controleurs' && (
             <section className={styles.section}>
               <div className={styles.sectionHeader}>
                 <div>
-                  <h2>Techniciens</h2>
-                  <p>{technicians.length} compte(s) technicien</p>
+                  <h2>Contrôleurs</h2>
+                  <p>{controleurs.length} compte(s) contrôleur</p>
                 </div>
                 <button className={styles.addBtn} onClick={() => { setShowForm((v) => !v); setForm(EMPTY_FORM); }}>
                   <Plus size={18} />
-                  Nouveau technicien
+                  Nouveau contrôleur
                 </button>
               </div>
 
               {showForm && (
                 <div className={styles.createCard}>
                   <div className={styles.createCardHeader}>
-                    <h3>Créer un technicien</h3>
+                    <h3>Créer un contrôleur</h3>
                     <button className={styles.closeBtn} onClick={() => setShowForm(false)}><X size={18} /></button>
                   </div>
                   <div className={styles.formGrid}>
                     <label className={styles.field}>
                       <span>Nom complet</span>
-                      <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ex: Technicien Bloc B" />
+                      <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ex: Contrôleur Bloc B" />
                     </label>
                     <label className={styles.field}>
                       <span>Email</span>
@@ -329,7 +334,7 @@ export default function AdminPanel() {
                   </div>
                   <div className={styles.formActions}>
                     <button className={styles.cancelBtn} onClick={() => setShowForm(false)}>Annuler</button>
-                    <button className={styles.saveBtn} onClick={handleCreateTechnician} disabled={saving || !form.name || !form.email || !form.password}>
+                    <button className={styles.saveBtn} onClick={handleCreateControleur} disabled={saving || !form.name || !form.email || !form.password}>
                       <Save size={16} />
                       {saving ? 'Création...' : 'Créer'}
                     </button>
@@ -338,16 +343,16 @@ export default function AdminPanel() {
               )}
 
               <div className={styles.techList}>
-                {technicians.length === 0 && !showForm && (
-                  <div className={styles.empty}>Aucun technicien. Créez-en un avec le bouton ci-dessus.</div>
+                {controleurs.length === 0 && !showForm && (
+                  <div className={styles.empty}>Aucun contrôleur. Créez-en un avec le bouton ci-dessus.</div>
                 )}
-                {technicians.map((tech) => (
+                {controleurs.map((tech) => (
                   <div key={tech.id} className={styles.techCard}>
                     <div className={styles.techCardHeader}>
                       <div className={styles.techInfo}>
                         <strong>{tech.name}</strong>
                         <span className={styles.email}>{tech.email}</span>
-                        <span className={styles.roleBadge}>Technicien</span>
+                        <span className={styles.roleBadge}>Contrôleur</span>
                       </div>
                       {editingId !== tech.id && (
                         <button className={styles.editBtn} onClick={() => startEdit(tech)}>
@@ -419,6 +424,12 @@ export default function AdminPanel() {
                           ? <span className={styles.roleBadge}>📍 {fridge.latitude.toFixed(4)}, {fridge.longitude.toFixed(4)}</span>
                           : <span className={styles.roleBadge}>Position non définie</span>
                         }
+                        {fridge.hospitalPhone && (
+                          <span className={styles.roleBadge}> {fridge.hospitalPhone}</span>
+                        )}
+                        {fridge.controleurPhone && (
+                          <span className={styles.roleBadge}> {fridge.controleurPhone}</span>
+                        )}
                       </div>
                       {editingFridgeId !== fridge.deviceId && (
                         <button className={styles.editBtn} onClick={() => startEditFridge(fridge)}>
@@ -452,6 +463,14 @@ export default function AdminPanel() {
                           <label className={styles.field}>
                             <span>Longitude GPS</span>
                             <input type="number" step="0.0001" value={fridgeForm.longitude} onChange={(e) => setFridgeForm((f) => ({ ...f, longitude: e.target.value }))} placeholder="Ex: -7.5898" />
+                          </label>
+                          <label className={styles.field}>
+                            <span>Téléphone hôpital / centre</span>
+                            <input type="tel" value={fridgeForm.hospitalPhone} onChange={(e) => setFridgeForm((f) => ({ ...f, hospitalPhone: e.target.value }))} placeholder="Ex: +212 5xx-xxxxxx" />
+                          </label>
+                          <label className={styles.field}>
+                            <span>Téléphone Technicien</span>
+                            <input type="tel" value={fridgeForm.controleurPhone} onChange={(e) => setFridgeForm((f) => ({ ...f, controleurPhone: e.target.value }))} placeholder="Ex: +212 6xx-xxxxxx" />
                           </label>
                         </div>
                         <div className={styles.editActions}>
@@ -565,7 +584,7 @@ export default function AdminPanel() {
               <div className={styles.sectionHeader}>
                 <div>
                   <h2>Suivi des alertes</h2>
-                  <p>Assignation et réalisations des techniciens</p>
+                  <p>Assignation et réalisations des contrôleurs</p>
                 </div>
               </div>
 
@@ -588,8 +607,8 @@ export default function AdminPanel() {
                 </div>
                 <div className={`${styles.statCard} ${styles.statAssigned}`}>
                   <Users size={20} />
-                  <span className={styles.statNum}>{technicians.length}</span>
-                  <span>Techniciens</span>
+                  <span className={styles.statNum}>{controleurs.length}</span>
+                  <span>Contrôleurs</span>
                 </div>
               </div>
 
@@ -659,10 +678,10 @@ export default function AdminPanel() {
                 </>
               )}
 
-              {/* Per-technician stats */}
-              {technicians.length > 0 && (
+              {/* Per-contrôleur stats */}
+              {controleurs.length > 0 && (
                 <>
-                  <h3 className={styles.subTitle}>Performance des techniciens</h3>
+                  <h3 className={styles.subTitle}>Performance des contrôleurs</h3>
                   <div className={styles.techStatCards}>
                     {techStats.map(({ tech, count, avgMs }) => (
                       <div key={tech.id} className={styles.techStatCard}>

@@ -24,6 +24,8 @@ export interface Refrigerator {
   status: FridgeStatus;
   latitude: number | null;
   longitude: number | null;
+  hospitalPhone: string | null;
+  controleurPhone: string | null;
 }
 
 export interface Reading {
