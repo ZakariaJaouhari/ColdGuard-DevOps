@@ -8,7 +8,7 @@ interface AuthState {
   error: string | null;
 }
 
-const STORAGE_KEY = 'medicold.auth';
+const STORAGE_KEY = 'coldguard.auth';
 
 function loadStoredAuth(): Pick<AuthState, 'user' | 'token'> {
   try {

@@ -20,18 +20,18 @@ export function setAuthToken(token: string | null) {
 }
 
 try {
-  const rawAuth = localStorage.getItem('medicold.auth');
+  const rawAuth = localStorage.getItem('coldguard.auth');
   const storedToken = rawAuth ? (JSON.parse(rawAuth) as { token?: string }).token : null;
   setAuthToken(storedToken && storedToken.split('.').length === 2 ? storedToken : null);
 } catch {
-  localStorage.removeItem('medicold.auth');
+  localStorage.removeItem('coldguard.auth');
 }
 
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error?.response?.status === 401) {
-      localStorage.removeItem('medicold.auth');
+      localStorage.removeItem('coldguard.auth');
       delete api.defaults.headers.common.Authorization;
     }
     return Promise.reject(error);

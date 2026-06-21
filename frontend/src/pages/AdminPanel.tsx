@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Bell, CheckCircle, Clock, LineChart, Map, Plus, Save, Settings, Thermometer, Users, X } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCircle, Clock, LineChart, Map, Phone, Plus, Save, Settings, Thermometer, Users, X } from 'lucide-react';
 
 import api from '../api/axios';
 import AdminMapView from '../components/AdminMapView';
@@ -76,6 +76,9 @@ export default function AdminPanel() {
     ]).then(([usersRes, fridgesRes]) => {
       setUsers(usersRes.data);
       setFridges(fridgesRes.data);
+      if (fridgesRes.data.length > 0) {
+        setHistoryFridgeId((prev) => prev || fridgesRes.data[0].deviceId);
+      }
     }).catch(() => setError('Impossible de charger les données'));
   }, []);
 
@@ -94,11 +97,11 @@ export default function AdminPanel() {
 
   useEffect(() => {
     if (activeSection !== 'history') return;
+    if (!historyFridgeId) return;
     setHistoryLoading(true);
     const periodMs: Record<HistoryPeriod, number> = { '24h': 86400000, '7d': 604800000, '30d': 2592000000 };
     const from = new Date(Date.now() - periodMs[historyPeriod]).toISOString();
-    const params = new URLSearchParams({ from });
-    if (historyFridgeId) params.set('deviceId', historyFridgeId);
+    const params = new URLSearchParams({ from, deviceId: historyFridgeId });
     api.get<Reading[]>(`/history?${params}`)
       .then((res) => setHistoryReadings(res.data))
       .catch(() => setError('Impossible de charger l\'historique'))
@@ -425,10 +428,16 @@ export default function AdminPanel() {
                           : <span className={styles.roleBadge}>Position non définie</span>
                         }
                         {fridge.hospitalPhone && (
-                          <span className={styles.roleBadge}> {fridge.hospitalPhone}</span>
+                          <span className={styles.phoneBadge}>
+                            <Phone size={12} aria-hidden />
+                            Responsable&nbsp;: {fridge.hospitalPhone}
+                          </span>
                         )}
                         {fridge.controleurPhone && (
-                          <span className={styles.roleBadge}> {fridge.controleurPhone}</span>
+                          <span className={styles.phoneBadge}>
+                            <Phone size={12} aria-hidden />
+                            Technicien&nbsp;: {fridge.controleurPhone}
+                          </span>
                         )}
                       </div>
                       {editingFridgeId !== fridge.deviceId && (
@@ -465,7 +474,7 @@ export default function AdminPanel() {
                             <input type="number" step="0.0001" value={fridgeForm.longitude} onChange={(e) => setFridgeForm((f) => ({ ...f, longitude: e.target.value }))} placeholder="Ex: -7.5898" />
                           </label>
                           <label className={styles.field}>
-                            <span>Téléphone hôpital / centre</span>
+                            <span>Téléphone responsable</span>
                             <input type="tel" value={fridgeForm.hospitalPhone} onChange={(e) => setFridgeForm((f) => ({ ...f, hospitalPhone: e.target.value }))} placeholder="Ex: +212 5xx-xxxxxx" />
                           </label>
                           <label className={styles.field}>
@@ -515,7 +524,6 @@ export default function AdminPanel() {
                     value={historyFridgeId}
                     onChange={(e) => setHistoryFridgeId(e.target.value)}
                   >
-                    <option value="">Tous les réfrigérateurs</option>
                     {fridges.map((f) => (
                       <option key={f.deviceId} value={f.deviceId}>{f.label} — {f.location}</option>
                     ))}
@@ -571,6 +579,28 @@ export default function AdminPanel() {
                     </div>
                     <div className={styles.historyChart}>
                       <ReadingChart readings={historyReadings} fridge={selectedFridge} height={320} period={historyPeriod} />
+                    </div>
+                    <div className={styles.tableWrap}>
+                      <table className={styles.table}>
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Température</th>
+                            <th>Humidité</th>
+                            <th>Batterie</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {[...historyReadings].reverse().map((r) => (
+                            <tr key={r.id}>
+                              <td>{new Date(r.recordedAt).toLocaleString('fr-FR')}</td>
+                              <td>{r.temperature.toFixed(1)} °C</td>
+                              <td>{r.humidity.toFixed(0)} %</td>
+                              <td>{r.battery} %</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </>
                 );

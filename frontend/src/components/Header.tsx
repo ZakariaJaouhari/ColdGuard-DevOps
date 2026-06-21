@@ -17,7 +17,7 @@ export default function Header({ userRole, mode = 'dashboard', onMenuClick, onLo
           <Menu size={22} />
         </button>
         <div>
-          <h1>MediCold</h1>
+          <h1>ColdGuard</h1>
           <p>Réfrigérateurs hospitaliers</p>
         </div>
       </div>
