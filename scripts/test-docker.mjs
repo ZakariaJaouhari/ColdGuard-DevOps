@@ -26,7 +26,11 @@ function compose(...args) {
 }
 
 async function request(path, status = 200, options = {}) {
-  const res = await fetch(base + path, { ...options, signal: AbortSignal.timeout(8000) });
+  // Compose replaces Nginx while the Node process is still running.
+  // Never reuse an HTTP socket from the previous container.
+  const headers = new Headers(options.headers);
+  headers.set('Connection', 'close');
+  const res = await fetch(base + path, { ...options, headers, signal: AbortSignal.timeout(8000) });
   assert.equal(res.status, status, path + ' HTTP ' + res.status);
   return res;
 }
@@ -94,8 +98,8 @@ try {
   const html = await (await request('/')).text();
   assert.match(html, /id="root"/);
   assert.equal(await (await request('/dashboard')).text(), html);
-  await request(html.match(/src="(\/assets\/[^"]+\.js)"/)[1]);
-  await request('/api/fridges', 401);
+  await (await request(html.match(/src="(\/assets\/[^"]+\.js)"/)[1])).arrayBuffer();
+  await (await request('/api/fridges', 401)).arrayBuffer();
   console.log('OK : utilisateurs non root, Nginx, React, REST');
   await checkRealtime();
   const savedId = await checkReading();
