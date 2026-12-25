@@ -147,9 +147,10 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publier et vérifier les deux images par SHA
         run: |
+          owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
           for service in backend frontend; do
             source="coldguard-$service:$GITHUB_SHA"
-            target="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$source"
+            target="ghcr.io/$owner/$source"
             docker image tag "$source" "$target"
             docker image push "$target"
             docker buildx imagetools inspect "$target"
