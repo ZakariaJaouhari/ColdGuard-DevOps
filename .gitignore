@@ -32,3 +32,16 @@ Thumbs.db
 *.iml
 .vscode/settings.json
 application-local.properties
+
+# Local configuration and generated files
+.env.*
+!.env.example
+!.env.*.example
+*.log
+*.tsbuildinfo
+frontend/coverage/
+frontend/vite.config.js
+frontend/vite.config.d.ts
+backend/data/
+application-local.yml
+application-local.yaml
