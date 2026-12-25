@@ -106,6 +106,20 @@ Configurer Prometheus avec le chemin `/actuator/prometheus` et la cible `127.0.0
 - Avec un compte de démonstration autorisé, vérifier la liste des réfrigérateurs et ouvrir l’historique.
 - Pour vérifier les compilations, exécuter `(cd backend && mvn verify)` puis `(cd frontend && npm ci && npm run build)`.
 
+## Tests et couverture
+
+Depuis la racine du dépôt, exécuter les tests avec Java 17, Maven et Node.js 22.
+
+```bash
+(cd backend && mvn -Pcoverage verify)
+(cd frontend && npm ci && npm test)
+```
+
+- **Backend** — JUnit et Mockito vérifient les seuils de température, la gestion des alertes et les messages MQTT simulés. MockMvc teste les routes REST avec le profil dev et une base H2 en mémoire. Aucun broker ou serveur MySQL externe n’est nécessaire pour ces tests.
+- **JaCoCo** — Le profil Maven `coverage` produit `backend/target/site/jacoco/index.html` et `jacoco.xml` pendant la phase `verify`. Utiliser `mvn test` pour les tests seuls.
+- **Frontend** — `npm test` lance Vitest via `npm exec` avec une version fixée, téléchargée au premier lancement. Les tests vérifient le rendu React côté serveur, le formulaire de connexion et la gestion des sessions. Ils simulent le stockage et les réponses HTTP.
+- **GitHub Actions** — Chaque push et pull request déclenche les tests, la compilation et le test Docker. Télécharger l’artefact `coldguard-tests-backend` pour consulter les rapports JaCoCo et Surefire. Le workflow peut aussi être lancé manuellement.
+
 ## Contributions
 
 Créer une branche depuis `develop` et proposer une pull request vers cette branche. Préparer les versions sur `release`, puis fusionner la version validée dans `main`. Reporter les correctifs de version dans `develop`.

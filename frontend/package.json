@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "npm exec --yes --package=vitest@3.2.6 -- vitest run"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.2.7",

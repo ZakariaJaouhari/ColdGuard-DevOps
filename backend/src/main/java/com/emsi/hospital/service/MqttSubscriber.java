@@ -108,9 +108,10 @@ public class MqttSubscriber implements MqttCallbackExtended {
         }
         try {
             TelemetryMessage telemetryMessage = objectMapper.readValue(payload, TelemetryMessage.class);
-            if (telemetryMessage.getDeviceId() == null || telemetryMessage.getTemperature() == null) {
-                log.warn("MQTT payload missing required fields (deviceId={}, temperature={}) on {}: {}",
-                        telemetryMessage.getDeviceId(), telemetryMessage.getTemperature(), sourceTopic, payload);
+            if (telemetryMessage == null || telemetryMessage.getDeviceId() == null
+                    || telemetryMessage.getDeviceId().isBlank() || telemetryMessage.getTemperature() == null
+                    || telemetryMessage.getHumidity() == null) {
+                log.warn("Missing required telemetry fields on {}", sourceTopic);
                 return;
             }
             if (!sourceTopic.equals(topic.replace("+", telemetryMessage.getDeviceId()))) {
