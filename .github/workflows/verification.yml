@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
+      - name: Tester React et Redux avec Vitest
+        run: npm test
       - run: npm run build
       - name: Vérifier la page servie
         run: |
@@ -47,7 +49,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: mvn -B -f backend/pom.xml verify
+      - name: Exécuter JUnit et générer le rapport JaCoCo
+        run: mvn -B -f backend/pom.xml -Pcoverage verify
+      - name: Vérifier les rapports de couverture
+        run: |
+          test -s backend/target/site/jacoco/index.html
+          test -s backend/target/site/jacoco/jacoco.xml
+      - name: Publier les rapports de tests et de couverture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coldguard-tests-backend
+          path: |
+            backend/target/site/jacoco/
+            backend/target/surefire-reports/*.xml
+          if-no-files-found: error
       - name: Vérifier le démarrage et le contrôle d’accès
         run: |
           java -jar backend/target/*.jar &
