@@ -10,6 +10,7 @@ import org.eclipse.paho.client.mqttv3.MqttClient;
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 import org.eclipse.paho.client.mqttv3.MqttException;
 import org.eclipse.paho.client.mqttv3.MqttMessage;
+import org.eclipse.paho.client.mqttv3.MqttTopic;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -101,12 +102,19 @@ public class MqttSubscriber implements MqttCallbackExtended {
     @Override
     public void messageArrived(String sourceTopic, MqttMessage mqttMessage) {
         String payload = new String(mqttMessage.getPayload(), StandardCharsets.UTF_8);
-        log.info("MQTT message received on [{}]: {}", sourceTopic, payload);
+        if (!MqttTopic.isMatched(topic, sourceTopic)) {
+            log.warn("Ignoring MQTT message outside configured subscription");
+            return;
+        }
         try {
             TelemetryMessage telemetryMessage = objectMapper.readValue(payload, TelemetryMessage.class);
             if (telemetryMessage.getDeviceId() == null || telemetryMessage.getTemperature() == null) {
                 log.warn("MQTT payload missing required fields (deviceId={}, temperature={}) on {}: {}",
                         telemetryMessage.getDeviceId(), telemetryMessage.getTemperature(), sourceTopic, payload);
+                return;
+            }
+            if (!sourceTopic.equals(topic.replace("+", telemetryMessage.getDeviceId()))) {
+                log.warn("Ignoring MQTT message with inconsistent device ID");
                 return;
             }
             telemetryService.ingest(telemetryMessage, sourceTopic);

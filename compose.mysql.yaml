@@ -1,0 +1,21 @@
+name: coldguard-local
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: hospital_fridge_db
+      MYSQL_USER: coldguard
+      MYSQL_PASSWORD: ${COLDGUARD_DB_PASSWORD:?Lancer ./demarrer-mysql.sh}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:13306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql --protocol=TCP -h127.0.0.1 -u$$MYSQL_USER $$MYSQL_DATABASE -e 'SELECT 1' >/dev/null"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+volumes:
+  mysql_data:

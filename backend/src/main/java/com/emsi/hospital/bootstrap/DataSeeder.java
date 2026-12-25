@@ -9,11 +9,13 @@ import com.emsi.hospital.repository.RefrigeratorRepository;
 import com.emsi.hospital.service.TelemetryService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Profile;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Component
+@Profile("dev")
 public class DataSeeder implements CommandLineRunner {
 
     private final RefrigeratorRepository refrigeratorRepository;
