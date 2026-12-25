@@ -16,10 +16,13 @@ const cwd = fileURLToPath(new URL('../', import.meta.url));
 const standalone = spawnSync('docker-compose', ['version', '--short'], { encoding: 'utf8' });
 const useStandalone = standalone.status === 0 && /^v?2\./.test(standalone.stdout);
 
+const files = ['-f', 'docker-compose.yml'];
+if (env.COLDGUARD_SHA) files.push('-f', 'docker-compose.ci.yml');
+
 function compose(...args) {
   const command = useStandalone ? 'docker-compose' : 'docker';
   const prefix = useStandalone ? [] : ['compose'];
-  return execFileSync(command, [...prefix, '-f', 'docker-compose.yml', '-p', project, ...args], {
+  return execFileSync(command, [...prefix, ...files, '-p', project, ...args], {
     cwd, env, encoding: 'utf8', stdio: ['ignore', args[0] === 'exec' ? 'pipe' : 'inherit', 'inherit'],
     timeout: args[0] === 'exec' ? 15000 : 900000,
   });

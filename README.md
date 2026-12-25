@@ -120,6 +120,22 @@ Depuis la racine du dépôt, exécuter les tests avec Java 17, Maven et Node.js 
 - **Frontend** — `npm test` lance Vitest via `npm exec` avec une version fixée, téléchargée au premier lancement. Les tests vérifient le rendu React côté serveur, le formulaire de connexion et la gestion des sessions. Ils simulent le stockage et les réponses HTTP.
 - **GitHub Actions** — Chaque push et pull request déclenche les tests, la compilation et le test Docker. Télécharger l’artefact `coldguard-tests-backend` pour consulter les rapports JaCoCo et Surefire. Le workflow peut aussi être lancé manuellement.
 
+## Intégration continue et publication GHCR
+
+Le workflow `.github/workflows/verification.yml` lance en parallèle Maven, React et le test Docker à chaque push de branche, pull request ou lancement manuel. Les rapports téléchargeables sont `coldguard-tests-backend` (JaCoCo et Surefire) et `coldguard-tests-frontend` (JUnit XML de Vitest).
+
+Sur un push vers `develop`, `release` ou `main`, le job `publish` attend la réussite des trois jobs. Il charge les deux images testées par Compose depuis l’artefact temporaire de cette exécution. Lui seul dispose du droit `packages: write` et s’authentifie avec `GITHUB_TOKEN`. Les pull requests, branches de travail et lancements manuels ne publient aucune image.
+
+Le tag est le SHA Git complet du push. Les labels OCI indiquent le dépôt source et la révision. Le résumé du job contient les références publiées. Remplacer la valeur de `SHA` par celle du push validé sur la branche cible.
+
+```bash
+SHA=$(git rev-parse HEAD)
+docker pull "ghcr.io/zakariajaouhari/coldguard-backend:$SHA"
+docker pull "ghcr.io/zakariajaouhari/coldguard-frontend:$SHA"
+```
+
+Pour un paquet privé, se connecter à GHCR avec un compte disposant du droit de lecture. Si un paquet du même nom existe déjà, vérifier que le dépôt a accès en écriture à ce paquet. La publication ne déploie pas les conteneurs.
+
 ## Contributions
 
 Créer une branche depuis `develop` et proposer une pull request vers cette branche. Préparer les versions sur `release`, puis fusionner la version validée dans `main`. Reporter les correctifs de version dans `develop`.

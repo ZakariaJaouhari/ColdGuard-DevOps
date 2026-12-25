@@ -1,6 +1,7 @@
 name: Vérification ColdGuard
 on:
   push:
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -20,6 +21,13 @@ jobs:
       - run: npm ci
       - name: Tester React et Redux avec Vitest
         run: npm test
+      - name: Publier le rapport Vitest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coldguard-tests-frontend
+          path: frontend/reports/vitest.xml
+          if-no-files-found: error
       - run: npm run build
       - name: Vérifier la page servie
         run: |
@@ -90,5 +98,61 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Vérifier les quatre services et la persistance MySQL
+      - name: Construire les images et vérifier les quatre services et la persistance MySQL
+        env:
+          COLDGUARD_SHA: ${{ github.sha }}
+          COLDGUARD_SOURCE: ${{ github.server_url }}/${{ github.repository }}
         run: node scripts/test-docker.mjs
+      - name: Contrôler les révisions des images testées
+        run: |
+          for service in backend frontend; do
+            image="coldguard-$service:$GITHUB_SHA"
+            revision=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")
+            test "$revision" = "$GITHUB_SHA"
+          done
+      - name: Exporter les images testées
+        if: &publishable >-
+          github.event_name == 'push' &&
+          (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/release' || github.ref == 'refs/heads/main')
+        run: docker image save -o images.tar "coldguard-backend:$GITHUB_SHA" "coldguard-frontend:$GITHUB_SHA"
+      - name: Transférer les images au job de publication
+        if: *publishable
+        uses: actions/upload-artifact@v4
+        with:
+          name: coldguard-images-${{ github.sha }}
+          path: images.tar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: [backend, frontend, docker]
+    if: *publishable
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: coldguard-images-${{ github.sha }}
+      - name: Charger les deux images validées
+        run: docker image load -i images.tar
+      - name: Connexion à GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publier et vérifier les deux images par SHA
+        run: |
+          owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          for service in backend frontend; do
+            source="coldguard-$service:$GITHUB_SHA"
+            target="ghcr.io/$owner/$source"
+            docker image tag "$source" "$target"
+            docker image push "$target"
+            docker buildx imagetools inspect "$target"
+            printf '%s\n' "- \`$target\`" >> "$GITHUB_STEP_SUMMARY"
+          done

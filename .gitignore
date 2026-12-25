@@ -45,3 +45,4 @@ frontend/vite.config.d.ts
 backend/data/
 application-local.yml
 application-local.yaml
+frontend/reports/
