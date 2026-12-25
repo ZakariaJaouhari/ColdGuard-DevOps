@@ -2,6 +2,39 @@
 
 ColdGuard suit les réfrigérateurs hospitaliers, leurs relevés de température et les alertes. Le backend Spring Boot reçoit la télémétrie MQTT, conserve les données dans MySQL et expose une API REST et un canal WebSocket. Le tableau de bord utilise React, TypeScript et Vite.
 
+## Lancer les quatre services avec Docker Compose
+
+Utiliser Docker Desktop ou Docker Engine avec Compose v2. Depuis la racine du dépôt, créer une fois le secret local si le script MySQL ne l’a pas déjà créé. Garder le fichier pour les démarrages suivants.
+
+```bash
+if [ ! -e .env.mysql ]; then
+  (umask 077; printf 'COLDGUARD_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env.mysql)
+fi
+docker compose --env-file .env.mysql up -d --build --wait --wait-timeout 240
+docker compose --env-file .env.mysql ps
+```
+
+Ouvrir [ColdGuard sur le port 8088](http://localhost:8088). Pour changer le port, définir `COLDGUARD_PORT` avant le lancement. Cette pile locale utilise le profil `dev`. Elle inclut les comptes de démonstration et un broker MQTT anonyme sur le réseau interne. Ne pas la déployer telle quelle en production.
+
+| Service | Rôle et accès |
+|---|---|
+| frontend | Nginx sert React, renvoie les routes du navigateur vers `index.html` et relaie `/api` et `/ws` vers Spring Boot. Seul ce service publie un port sur 127.0.0.1. |
+| backend | Spring Boot sur le réseau web et le réseau de données. Le contrôle de santé interroge Actuator sur la boucle locale du conteneur. |
+| mysql | MySQL 8.4, volume nommé `coldguard-dev_mysql_data` monté dans `/var/lib/mysql`. |
+| mqtt | Mosquitto 2 sur le réseau de données, port interne 1883. |
+
+Le volume de cette pile est indépendant du volume du script `demarrer-mysql.sh`. Les données de cet autre environnement ne sont pas importées. Pour arrêter la pile en conservant les mesures, exécuter `docker compose --env-file .env.mysql down` sans l’option `-v`. Pour diagnostiquer un démarrage, exécuter `docker compose --env-file .env.mysql logs --tail 80 backend`.
+
+### Test de communication et de persistance
+
+Avec Node.js 22 et Docker en marche, exécuter depuis la racine du dépôt la même vérification que GitHub Actions.
+
+```bash
+node scripts/test-docker.mjs
+```
+
+Le test crée son propre projet Compose et utilise le port 18088, modifiable avec `COLDGUARD_TEST_PORT`. Il vérifie les UID non root, la configuration Nginx, les fichiers React, le refus HTTP 401, la connexion et une mesure MQTT reçue via STOMP/WebSocket puis relue par REST. Il recrée les conteneurs et vérifie que la même mesure a persisté. Seul le volume temporaire du projet de test est supprimé à la fin.
+
 ## Environnements
 
 Choisir un seul profil avec `SPRING_PROFILES_ACTIVE`. Le profil par défaut est `dev`. L’ancien profil `mysql` reste un alias de développement.

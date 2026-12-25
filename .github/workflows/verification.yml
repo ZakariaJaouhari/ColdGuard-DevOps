@@ -66,3 +66,13 @@ jobs:
           done
           echo "Statut attendu 401, reçu $code"
           exit 1
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Vérifier les quatre services et la persistance MySQL
+        run: node scripts/test-docker.mjs
