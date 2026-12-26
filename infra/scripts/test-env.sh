@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../test"
 action=${1:-plan}
 case "$action" in
-  plan|plan-destroy|apply) ;;
+  plan|plan-destroy|apply|configure) ;;
   destroy|recreate)
     [[ ${2:-} == coldguard-test ]] || { echo "Confirmer avec le nom coldguard-test"; exit 2; } ;;
   *) exit 2 ;;
@@ -36,10 +36,15 @@ if [[ "$action" == plan-destroy || "$action" == destroy || "$action" == recreate
   execute_plan destroy -destroy
   if [[ "$action" != recreate ]]; then exit 0; fi
 fi
-execute_plan apply
+if [[ "$action" != configure ]]; then execute_plan apply; fi
 if [[ "$action" == plan ]]; then exit 0; fi
 instance=$(terraform output -raw instance_id)
 volume=$(terraform output -raw volume_id)
+target=$(aws ec2 describe-instances --instance-ids "$instance" \
+  --filters Name=tag:Project,Values=ColdGuard Name=tag:Environment,Values=test \
+    Name=tag:Name,Values=coldguard-test "Name=block-device-mapping.volume-id,Values=$volume" \
+  --query 'Reservations[0].Instances[0].InstanceId' --output text)
+[[ "$target" == "$instance" ]] || { echo "Cible EC2 ou volume incorrect"; exit 1; }
 aws ec2 wait instance-status-ok --instance-ids "$instance"
 aws ec2 wait volume-in-use --volume-ids "$volume"
 for i in {1..60}; do
@@ -48,15 +53,20 @@ for i in {1..60}; do
   sleep 5
 done
 [[ "$status" == Online ]] || { echo "Session Manager indisponible"; exit 1; }
+python3 ../scripts/ansible_payload.py > "$work/parameters.json"
 command_id=$(aws ssm send-command --instance-ids "$instance" --document-name AWS-RunShellScript \
-  --parameters '{"commands":["set -e","cloud-init status --wait","test -f /var/lib/coldguard-ready","mountpoint -q /var/lib/docker","docker info >/dev/null","docker compose version"]}' \
-  --query Command.CommandId --output text)
-for i in {1..60}; do
+  --parameters "file://$work/parameters.json" --query Command.CommandId --output text)
+echo "Ansible sur $instance via SSM ($command_id)"
+for i in {1..250}; do
   result=$(aws ssm list-command-invocations --command-id "$command_id" --instance-id "$instance" --query 'CommandInvocations[0].Status' --output text)
   case "$result" in
-    Success) echo "VM $instance, volume $volume et Docker opérationnels"; exit 0 ;;
     Pending|InProgress|Delayed|None) sleep 5 ;;
-    *) echo "Échec du contrôle SSM : $result"; exit 1 ;;
+    *)
+      aws ssm get-command-invocation --command-id "$command_id" --instance-id "$instance" \
+        --query '[StandardOutputContent,StandardErrorContent]' --output text
+      [[ "$result" == Success ]] || { echo "Échec SSM : $result"; exit 1; }
+      echo "VM $instance, volume $volume et idempotence Ansible validés"
+      exit 0 ;;
   esac
 done
 echo "Délai de vérification SSM dépassé"

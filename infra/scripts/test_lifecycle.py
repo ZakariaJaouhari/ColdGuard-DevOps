@@ -21,8 +21,10 @@ class LifecycleTests(unittest.TestCase):
 case "$1 $2" in
   "sts get-caller-identity") echo 123456789012 ;;
   "ssm describe-instance-information") echo Online ;;
-  "ssm list-command-invocations") echo Success ;;
+  "ssm list-command-invocations") echo "${RESULT:-Success}" ;;
   "ssm send-command") echo command-id ;;
+  "ec2 describe-instances") echo "${TARGET:-simulated-id}" ;;
+  "ssm get-command-invocation") ;;
   "ec2 wait"|"s3api head-bucket") ;;
   *) exit 12 ;;
 esac
@@ -72,3 +74,18 @@ esac
         lines = self.trace.read_text().splitlines()
         self.assertEqual([line.split()[0] for line in lines], ["init", "validate", "plan", "show"])
         self.assertIn("-destroy", lines[2])
+
+    def test_configure_without_apply(self):
+        result = self.execute("configure")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Ansible", result.stdout)
+        self.assertNotIn("apply", self.trace.read_text())
+        self.assertNotIn("plan", self.trace.read_text())
+
+    def test_wrong_vm_rejected(self):
+        self.env["TARGET"] = "None"
+        self.assertNotEqual(self.execute("configure").returncode, 0)
+
+    def test_failed_play_fails_pipeline(self):
+        self.env["RESULT"] = "Failed"
+        self.assertNotEqual(self.execute("configure").returncode, 0)

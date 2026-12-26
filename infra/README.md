@@ -105,3 +105,37 @@ utiliser uniquement une archive de confiance vérifiée et lancer
 Le script refuse une cible avec des volumes ou conteneurs existants.
 Contrôler les données métier après import et rouvrir le tunnel avec le nouvel ID.
 Le transfert externe et la restauration sont manuels.
+
+### Configurer la VM avec Ansible
+
+Le déploiement conserve Docker Compose sur une VM Amazon Linux 2023 x86_64.
+K3s ne fait pas partie de cette architecture. Terraform prépare le disque et
+cloud-init initialise Docker. Après apply ou recreate, le script vérifie les
+tags et le volume de la VM issue de l’état S3. SSM exécute ensuite localement
+l’inventaire ansible/inventory.yml sur cette seule VM, avec les droits root.
+Ne pas exécuter site.yml directement dans CloudShell ou sur le poste de travail.
+
+Le rôle appelant doit aussi autoriser ec2:DescribeInstances et
+ssm:GetCommandInvocation. La VM doit pouvoir joindre les dépôts Amazon Linux
+et GitHub en HTTPS. Aucun accès SSH ni bucket de transfert supplémentaire.
+Les rôles démarrent SSM et Docker, vérifient Compose, arrêtent et désactivent
+sshd après contrôle de SSM et corrigent les modes des fichiers présents.
+Le script installe ansible-core depuis les dépôts de la distribution puis
+exécute deux passes. Toute erreur ou modification à la seconde passe fait
+échouer le job. La restauration des données reste une opération distincte.
+
+Pour la VM existante après fusion ou mise à jour de la branche, depuis la
+racine du dépôt dans CloudShell avec AWS_TEST_ACCOUNT_ID déjà défini, utiliser
+
+```bash
+export TF_DATA_DIR="$(mktemp -d /tmp/terraform-test.XXXXXX)"
+bash infra/scripts/test-env.sh configure
+```
+
+Cette opération utilise terraform init, validate et output sans plan ni apply.
+En cas d’échec Ansible après une création, corriger la cause puis reprendre
+avec configure. Ne pas relancer recreate pour réparer une configuration.
+Les plans et la destruction seule ne lancent aucun playbook. Le workflow
+manuel sur main demande la confirmation coldguard-test pour configure.
+La CI sans compte AWS vérifie la syntaxe et rejoue uniquement les tâches de
+permissions dans un conteneur jetable. La vérification complète exige la VM.

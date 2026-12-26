@@ -1,0 +1,24 @@
+---
+- name: Rechercher les fichiers sans lire leur contenu
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+    get_checksum: false
+    get_mime: false
+  loop:
+    - {path: /root/coldguard.tgz, mode: '0600'}
+    - {path: /opt/coldguard/.env, mode: '0600'}
+    - {path: /opt/coldguard/data.sql, mode: '0600'}
+    - {path: /opt/coldguard/docker/mosquitto.conf, mode: '0644'}
+  register: fichiers
+
+- name: Restreindre les secrets et permettre la lecture de la configuration MQTT
+  ansible.builtin.file:
+    path: "{{ item.item.path }}"
+    state: file
+    owner: root
+    group: root
+    mode: "{{ item.item.mode }}"
+  when: item.stat.isreg | default(false)
+  loop: "{{ fichiers.results }}"
+  loop_control:
+    label: "{{ item.item.path }}"

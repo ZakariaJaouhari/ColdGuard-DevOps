@@ -9,7 +9,7 @@ on:
       operation:
         type: choice
         required: true
-        options: [plan, apply, destroy, recreate]
+        options: [plan, apply, configure, destroy, recreate]
         default: plan
       confirmation:
         type: string
@@ -36,6 +36,11 @@ jobs:
           bash -n infra/scripts/test-env.sh
           bash -n infra/modules/compute/init.sh.tftpl
           python3 -m unittest discover -s infra/scripts
+      - name: Vérifier Ansible et rejouer les permissions sur Amazon Linux 2023
+        run: |
+          bash -n infra/ansible/run.sh
+          python3 infra/scripts/ansible_payload.py >/dev/null
+          docker run --rm -v "$PWD/infra/ansible:/work:ro" -w /work amazonlinux:2023 bash ci.sh
       - name: Valider les deux racines sans état distant
         run: |
           for root in infra/bootstrap infra/test; do
@@ -79,5 +84,5 @@ jobs:
           aws-region: eu-north-1
           allowed-account-ids: ${{ vars.AWS_TEST_ACCOUNT_ID }}
           role-session-name: coldguard-${{ github.run_id }}
-      - name: Exécuter le cycle Terraform de test
+      - name: Exécuter Terraform puis Ansible sur la VM de test
         run: infra/scripts/test-env.sh "$OPERATION" "$CONFIRMATION"
