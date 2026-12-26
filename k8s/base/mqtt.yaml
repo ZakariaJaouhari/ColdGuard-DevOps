@@ -1,0 +1,118 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mqtt
+spec:
+  selector:
+    app: mqtt
+  ports:
+  - name: tcp
+    port: 1883
+    targetPort: 1883
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mqtt
+spec:
+  selector:
+    matchLabels:
+      app: mqtt
+  template:
+    metadata:
+      labels:
+        app: mqtt
+    spec:
+      enableServiceLinks: false
+      serviceAccountName: coldguard
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1883
+        runAsGroup: 1883
+        fsGroup: 1883
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: mqtt
+        image: eclipse-mosquitto:2
+        ports:
+        - containerPort: 1883
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 300m
+            memory: 160Mi
+        command:
+        - mosquitto
+        - -c
+        - /mosquitto/config/mosquitto.conf
+        volumeMounts:
+        - name: auth
+          mountPath: /auth
+          readOnly: true
+        - name: config
+          mountPath: /mosquitto/config
+          readOnly: true
+        startupProbe:
+          tcpSocket:
+            port: 1883
+          periodSeconds: 10
+          timeoutSeconds: 4
+          failureThreshold: 30
+        livenessProbe:
+          tcpSocket:
+            port: 1883
+          periodSeconds: 10
+          timeoutSeconds: 4
+          failureThreshold: 3
+        readinessProbe:
+          tcpSocket:
+            port: 1883
+          periodSeconds: 10
+          timeoutSeconds: 4
+          failureThreshold: 3
+      volumes:
+      - name: auth
+        emptyDir: {}
+      - name: config
+        configMap:
+          name: broker
+      initContainers:
+      - name: password-file
+        image: eclipse-mosquitto:2
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        env:
+        - name: MQTT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: app-credentials
+              key: MQTT_PASSWORD
+        command:
+        - sh
+        - -ec
+        - umask 077; mosquitto_passwd -b -c /auth/passwords coldguard "$MQTT_PASSWORD"
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+        volumeMounts:
+        - name: auth
+          mountPath: /auth
+  replicas: 1
+  strategy:
+    type: Recreate

@@ -1,0 +1,30 @@
+name: Kubernetes ColdGuard
+on:
+  workflow_dispatch:
+  push:
+    paths: ['k8s/**', '.github/workflows/kubernetes.yml']
+  pull_request:
+    paths: ['k8s/**', '.github/workflows/kubernetes.yml']
+permissions:
+  contents: read
+jobs:
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m pip install PyYAML==6.0.2
+          python3 k8s/verify.py
+          for f in k8s/*.sh; do bash -n "$f"; done
+  isolation:
+    needs: manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Vérifier les trois environnements sur un cluster K3s jetable
+        run: bash k8s/lab.sh
