@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+systemctl enable --now amazon-ssm-agent
+for attempt in {1..90}; do
+  disk=$(lsblk -dnpo NAME,SERIAL | awk -v wanted='${serial}' '$2 == wanted {print $1}')
+  if [[ -b "$disk" ]]; then break; fi
+  sleep 2
+done
+[[ -b "$disk" ]] || exit 1
+# Only initialize an empty volume matching the Terraform EBS serial.
+signatures=$(wipefs --noheadings --output TYPE "$disk")
+if [[ -z "$signatures" ]]; then
+  mkfs.xfs "$disk"
+fi
+[[ "$(blkid -s TYPE -o value "$disk")" == xfs ]]
+uuid=$(blkid -s UUID -o value "$disk")
+mkdir -p /var/lib/docker
+grep -q "^UUID=$uuid " /etc/fstab || echo "UUID=$uuid /var/lib/docker xfs defaults 0 2" >> /etc/fstab
+mountpoint -q /var/lib/docker || mount /var/lib/docker
+dnf install -y docker
+systemctl enable --now docker
+docker info >/dev/null
+touch /var/lib/coldguard-ready

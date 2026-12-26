@@ -1,0 +1,83 @@
+name: Infrastructure ColdGuard
+on:
+  pull_request:
+    paths: ['infra/**', '.github/workflows/terraform.yml']
+  push:
+    paths: ['infra/**', '.github/workflows/terraform.yml']
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        required: true
+        options: [plan, apply, destroy, recreate]
+        default: plan
+      confirmation:
+        type: string
+        description: "Pour toute modification AWS, saisir coldguard-test"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - name: Vérifier les scripts et les protections du plan
+        run: |
+          bash -n infra/scripts/test-env.sh
+          bash -n infra/modules/compute/init.sh.tftpl
+          python3 -m unittest discover -s infra/scripts
+      - name: Valider les deux racines sans état distant
+        run: |
+          for root in infra/bootstrap infra/test; do
+            terraform -chdir="$root" init -backend=false -input=false
+            terraform -chdir="$root" validate
+          done
+      - name: Tester plan et apply avec le fournisseur AWS simulé
+        run: terraform -chdir=infra/test test
+
+  aws-test:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: validate
+    environment: coldguard-test
+    concurrency:
+      group: coldguard-aws-test
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      AWS_TEST_ACCOUNT_ID: ${{ vars.AWS_TEST_ACCOUNT_ID }}
+      OPERATION: ${{ inputs.operation }}
+      CONFIRMATION: ${{ inputs.confirmation }}
+    steps:
+      - name: Vérifier la cible
+        run: |
+          [[ "$AWS_TEST_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]
+          [[ "$OPERATION" == plan || "$CONFIRMATION" == coldguard-test ]]
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708
+        with:
+          role-to-assume: ${{ vars.AWS_TEST_ROLE_ARN }}
+          aws-region: eu-west-3
+          allowed-account-ids: ${{ vars.AWS_TEST_ACCOUNT_ID }}
+          role-session-name: coldguard-${{ github.run_id }}
+      - name: Exécuter le cycle Terraform de test
+        run: infra/scripts/test-env.sh "$OPERATION" "$CONFIRMATION"
