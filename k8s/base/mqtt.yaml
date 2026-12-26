@@ -50,13 +50,35 @@ spec:
           limits:
             cpu: 300m
             memory: 160Mi
+        env:
+        - name: MQTT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: app-credentials
+              key: MQTT_PASSWORD
         command:
-        - mosquitto
-        - -c
-        - /auth/mosquitto.conf
+        - sh
+        - -ec
+        - |
+          umask 077
+          mkdir -p /mosquitto/runtime/private
+          cd /mosquitto/runtime/private
+          chmod 700 .
+          cat /source/mosquitto.conf > mosquitto.conf
+          printf 'coldguard:%s\n' "$MQTT_PASSWORD" > passwords
+          unset MQTT_PASSWORD
+          mosquitto_passwd -U passwords
+          chmod 600 mosquitto.conf passwords
+          test -s passwords && test -r passwords || exit 1
+          test -s mosquitto.conf && test -r mosquitto.conf || exit 1
+          id
+          ls -ld . mosquitto.conf passwords
+          exec mosquitto -c /mosquitto/runtime/private/mosquitto.conf
         volumeMounts:
-        - name: auth
-          mountPath: /auth
+        - name: runtime
+          mountPath: /mosquitto/runtime
+        - name: config
+          mountPath: /source
           readOnly: true
         startupProbe:
           tcpSocket:
@@ -77,48 +99,13 @@ spec:
           timeoutSeconds: 4
           failureThreshold: 3
       volumes:
-      - name: auth
-        emptyDir: {}
+      - name: runtime
+        emptyDir:
+          medium: Memory
+          sizeLimit: 1Mi
       - name: config
         configMap:
           name: broker
-      initContainers:
-      - name: password-file
-        image: eclipse-mosquitto:2
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-        env:
-        - name: MQTT_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: app-credentials
-              key: MQTT_PASSWORD
-        command:
-        - sh
-        - -ec
-        - |
-          umask 077
-          cat /source/mosquitto.conf > /auth/mosquitto.conf
-          mosquitto_passwd -b -c /auth/passwords coldguard "$MQTT_PASSWORD"
-          chmod 600 /auth/mosquitto.conf /auth/passwords
-          test -s /auth/passwords
-          test -s /auth/mosquitto.conf
-        resources:
-          requests:
-            cpu: 10m
-            memory: 16Mi
-          limits:
-            cpu: 100m
-            memory: 64Mi
-        volumeMounts:
-        - name: auth
-          mountPath: /auth
-        - name: config
-          mountPath: /source
-          readOnly: true
   replicas: 1
   strategy:
     type: Recreate

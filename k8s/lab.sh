@@ -15,9 +15,7 @@ cleanup() {
       kubectl get namespace "$ns" >/dev/null 2>&1 || continue
       kubectl -n "$ns" get pods -l app=mqtt -o jsonpath='{.items[*].status.containerStatuses[*].lastState}' || true
       echo
-      for container in password-file mqtt; do
-        kubectl -n "$ns" logs deployment/mqtt -c "$container" --tail=30 || true
-      done
+      kubectl -n "$ns" logs deployment/mqtt -c mqtt --tail=30 || true
       kubectl -n "$ns" logs deployment/mqtt -c mqtt --previous --tail=30 || true
     done
     kubectl get events -A --sort-by=.lastTimestamp | tail -35 || true

@@ -40,13 +40,16 @@ for ns in ("dev", "recette", "prod"):
                 if "namespaceSelector" in peer:
                     assert name in ("frontend","backend")
                     assert peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"] == "kube-system"
-    print(ns, len(docs), "ressources validées")
 
     mqtt = index["Deployment", "mqtt"]["spec"]["template"]["spec"]
-    init = mqtt["initContainers"][0]
     broker = mqtt["containers"][0]
-    assert broker["volumeMounts"] == [dict(name="auth", mountPath="/auth", readOnly=True)]
-    assert broker["command"][-1] == "/auth/mosquitto.conf"
-    assert {m["mountPath"] for m in init["volumeMounts"]} == {"/source", "/auth"}
-    assert "/source/mosquitto.conf > /auth/mosquitto.conf" in init["command"][-1]
-    subprocess.run(["sh", "-n", "-c", init["command"][-1]], check=True)
+    volumes = {v["name"]: v for v in mqtt["volumes"]}
+    assert volumes["runtime"]["emptyDir"]["medium"] == "Memory"
+    assert {m["mountPath"] for m in broker["volumeMounts"]} == {"/source", "/mosquitto/runtime"}
+    startup = broker["command"][-1]
+    config = index["ConfigMap", volumes["config"]["configMap"]["name"]]["data"]["mosquitto.conf"]
+    assert "password_file /mosquitto/runtime/private/passwords" in config
+    assert "allow_anonymous false" in config
+    assert "unset MQTT_PASSWORD" in startup and "mosquitto_passwd -U passwords" in startup
+    subprocess.run(["sh", "-n", "-c", startup], check=True)
+    print(ns, len(docs), "ressources validées")
