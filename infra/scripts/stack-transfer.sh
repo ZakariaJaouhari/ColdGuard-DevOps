@@ -28,6 +28,8 @@ case "$1" in
     cd /opt/coldguard
     tar -xzf "$archive"
     chmod 600 .env data.sql
+    # Mosquitto runs as a non-root user and reads this individual bind mount.
+    chmod 644 docker/mosquitto.conf
     grep -q '^CREATE TABLE' data.sql
     docker compose config -q
     docker compose up -d --wait --wait-timeout 180 mysql

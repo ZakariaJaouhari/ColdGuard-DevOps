@@ -43,3 +43,5 @@ class TransferTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(restored.read_text(), "CREATE TABLE fixture (id INT);\n")
             self.assertEqual((app / ".env").read_text(), "fixture")
+            self.assertEqual((app / "docker/mosquitto.conf").stat().st_mode & 0o777, 0o644)
+            self.assertEqual((app / ".env").stat().st_mode & 0o777, 0o600)
