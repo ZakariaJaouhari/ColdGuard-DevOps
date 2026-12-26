@@ -20,4 +20,13 @@ mountpoint -q /var/lib/docker || mount /var/lib/docker
 dnf install -y docker
 systemctl enable --now docker
 docker info >/dev/null
+(
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  cd "$tmp"
+  curl -fsSL --retry 3 -o compose https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-x86_64
+  echo 'dba9d98e1ba5bfe11d88c99b9bd32fc4a0624a30fafe68eea34d61a3e42fd372  compose' | sha256sum -c -
+  install -Dm755 compose /usr/local/lib/docker/cli-plugins/docker-compose
+  docker compose version
+)
 touch /var/lib/coldguard-ready
