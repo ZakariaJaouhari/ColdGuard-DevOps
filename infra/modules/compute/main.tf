@@ -15,7 +15,7 @@ resource "aws_ebs_volume" "data" {
 
 resource "aws_instance" "app" {
   ami                         = var.ami
-  instance_type               = "t3.medium"
+  instance_type               = "c7i-flex.large"
   subnet_id                   = var.subnet_id
   associate_public_ip_address = true
   vpc_security_group_ids      = [var.security_group_id]

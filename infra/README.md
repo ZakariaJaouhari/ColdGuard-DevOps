@@ -5,7 +5,7 @@ Cette infrastructure prépare un hôte Docker dans la région Stockholm (`eu-nor
 | Élément | Choix |
 |---|---|
 | Réseau | VPC `10.42.0.0/16`, sous-réseau `10.42.1.0/24`, zone `eu-north-1a`, passerelle Internet |
-| Instance | Une EC2 Amazon Linux 2023 x86_64, `t3.medium`, IMDSv2 obligatoire |
+| Instance | Une EC2 Amazon Linux 2023 x86_64, `c7i-flex.large`, IMDSv2 obligatoire |
 | Accès | IPv4 publique pour les sorties, aucune entrée dans le groupe de sécurité, TCP 443 sortant, administration par Session Manager |
 | Disques | Racine gp3 chiffrée de 24 Gio et volume gp3 chiffré de 20 Gio monté sur `/var/lib/docker` |
 | État de test | Bucket S3 privé, chiffré et versionné, clé `coldguard/test/terraform.tfstate`, verrou natif S3 |
