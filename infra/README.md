@@ -81,3 +81,27 @@ terraform -chdir=infra/test test
 ```
 
 Ces commandes s’exécutent dans un clone propre et nécessitent l’accès au registre Terraform pour installer le provider. Les tests Python utilisent des doubles de commandes. Les tests Terraform utilisent `mock_provider` et ne garantissent ni la disponibilité en zone, ni les autorisations IAM, ni le démarrage d’une VM réelle.
+
+### Préparer une recréation du test
+
+Depuis la racine du dépôt, avec AWS_TEST_ACCOUNT_ID déjà défini, lancer
+`bash infra/scripts/test-env.sh plan-destroy`. Cette commande vérifie le plan
+sans appliquer de changement. Vérifier les dix ressources et les identifiants.
+Le bootstrap reste séparé.
+
+La recréation Terraform seule supprime les données et ne redéploie pas ColdGuard.
+Sur la VM source, suspendre les écritures et lancer
+`sudo bash stack-transfer.sh backup /root/coldguard.tgz` avec le script copié
+depuis infra/scripts. Il suppose la présence de /opt/coldguard/compose.yaml,
+.env et docker/mosquitto.conf. Il exporte MySQL et ces trois fichiers.
+Les autres volumes et fichiers ne sont pas inclus.
+
+Cette archive contient des secrets en clair et des données. La conserver hors Git,
+dans un stockage privé chiffré indépendant de la VM, vérifier son SHA-256
+après transfert et tester la restauration sur une VM vierge isolée avant
+toute suppression. Sur la cible avec Docker Compose et le volume Docker monté,
+utiliser uniquement une archive de confiance vérifiée et lancer
+`sudo bash stack-transfer.sh restore /root/coldguard.tgz`.
+Le script refuse une cible avec des volumes ou conteneurs existants.
+Contrôler les données métier après import et rouvrir le tunnel avec le nouvel ID.
+Le transfert externe et la restauration sont manuels.

@@ -65,3 +65,10 @@ esac
         self.env["AWS_TEST_ACCOUNT_ID"] = "111111111111"
         self.assertNotEqual(self.execute("recreate", "coldguard-test").returncode, 0)
         self.assertFalse(self.trace.read_text())
+
+    def test_destroy_preview_never_applies(self):
+        result = self.execute("plan-destroy")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = self.trace.read_text().splitlines()
+        self.assertEqual([line.split()[0] for line in lines], ["init", "validate", "plan", "show"])
+        self.assertIn("-destroy", lines[2])

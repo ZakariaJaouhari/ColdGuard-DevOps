@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../test"
 action=${1:-plan}
 case "$action" in
-  plan|apply) ;;
+  plan|plan-destroy|apply) ;;
   destroy|recreate)
     [[ ${2:-} == coldguard-test ]] || { echo "Confirmer avec le nom coldguard-test"; exit 2; } ;;
   *) exit 2 ;;
@@ -27,14 +27,14 @@ execute_plan() {
   shift
   terraform plan -input=false -lock-timeout=5m -out="$work/change.tfplan" "$@"
   terraform show -json "$work/change.tfplan" | python3 ../scripts/check_plan.py "$mode"
-  if [[ "$action" != plan ]]; then
+  if [[ "$action" != plan && "$action" != plan-destroy ]]; then
     terraform apply -input=false -lock-timeout=5m "$work/change.tfplan"
   fi
 }
 
-if [[ "$action" == destroy || "$action" == recreate ]]; then
+if [[ "$action" == plan-destroy || "$action" == destroy || "$action" == recreate ]]; then
   execute_plan destroy -destroy
-  if [[ "$action" == destroy ]]; then exit 0; fi
+  if [[ "$action" != recreate ]]; then exit 0; fi
 fi
 execute_plan apply
 if [[ "$action" == plan ]]; then exit 0; fi
@@ -49,7 +49,7 @@ for i in {1..60}; do
 done
 [[ "$status" == Online ]] || { echo "Session Manager indisponible"; exit 1; }
 command_id=$(aws ssm send-command --instance-ids "$instance" --document-name AWS-RunShellScript \
-  --parameters '{"commands":["set -e","cloud-init status --wait","test -f /var/lib/coldguard-ready","mountpoint -q /var/lib/docker","docker info >/dev/null"]}' \
+  --parameters '{"commands":["set -e","cloud-init status --wait","test -f /var/lib/coldguard-ready","mountpoint -q /var/lib/docker","docker info >/dev/null","docker compose version"]}' \
   --query Command.CommandId --output text)
 for i in {1..60}; do
   result=$(aws ssm list-command-invocations --command-id "$command_id" --instance-id "$instance" --query 'CommandInvocations[0].Status' --output text)
