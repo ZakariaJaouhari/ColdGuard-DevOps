@@ -1,0 +1,7 @@
+---
+- name: Vérifier les permissions sur une restauration simulée
+  hosts: coldguard_test
+  gather_facts: false
+  tasks:
+    - name: Appliquer les permissions du rôle
+      ansible.builtin.include_tasks: roles/acces/tasks/fichiers.yml

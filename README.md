@@ -139,3 +139,7 @@ Pour un paquet privé, se connecter à GHCR avec un compte disposant du droit de
 ## Contributions
 
 Créer une branche depuis `develop` et proposer une pull request vers cette branche. Préparer les versions sur `release`, puis fusionner la version validée dans `main`. Reporter les correctifs de version dans `develop`.
+
+## Infrastructure AWS
+
+Le [guide Terraform de test](infra/README.md) détaille les modules réseau et calcul, le stockage de l’état, la vérification du serveur et les commandes de recréation. Le déploiement est manuel et distinct de la publication des images GHCR.

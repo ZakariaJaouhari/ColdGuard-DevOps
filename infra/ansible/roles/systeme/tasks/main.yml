@@ -1,0 +1,11 @@
+---
+- name: Installer les dépendances de la VM
+  ansible.builtin.dnf:
+    name: [ca-certificates, tar, gzip, xfsprogs, openssl, docker]
+    state: present
+
+- name: Maintenir Session Manager actif au démarrage
+  ansible.builtin.systemd:
+    name: amazon-ssm-agent
+    enabled: true
+    state: started

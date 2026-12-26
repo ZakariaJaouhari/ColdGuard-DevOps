@@ -46,3 +46,15 @@ backend/data/
 application-local.yml
 application-local.yaml
 frontend/reports/
+
+# Terraform state, plans and local configuration
+**/.terraform/
+*.tfstate*
+*.tfplan
+*.tfvars
+*.tfvars.json
+*.tfbackend
+crash.log
+crash.*.log
+
+infra/scripts/__pycache__/

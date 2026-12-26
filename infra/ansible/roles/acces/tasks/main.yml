@@ -1,0 +1,17 @@
+---
+- name: Vérifier que SSM est actif avant de fermer SSH
+  ansible.builtin.command: systemctl is-active amazon-ssm-agent
+  changed_when: false
+
+- name: Inventorier les services
+  ansible.builtin.service_facts:
+
+- name: Désactiver SSH sur la VM administrée par SSM
+  ansible.builtin.systemd:
+    name: sshd
+    enabled: false
+    state: stopped
+  when: "'sshd.service' in ansible_facts.services"
+
+- name: Protéger les fichiers déjà déployés
+  ansible.builtin.include_tasks: fichiers.yml
