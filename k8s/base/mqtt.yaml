@@ -53,13 +53,10 @@ spec:
         command:
         - mosquitto
         - -c
-        - /mosquitto/config/mosquitto.conf
+        - /auth/mosquitto.conf
         volumeMounts:
         - name: auth
           mountPath: /auth
-          readOnly: true
-        - name: config
-          mountPath: /mosquitto/config
           readOnly: true
         startupProbe:
           tcpSocket:
@@ -102,7 +99,13 @@ spec:
         command:
         - sh
         - -ec
-        - umask 077; mosquitto_passwd -b -c /auth/passwords coldguard "$MQTT_PASSWORD"
+        - |
+          umask 077
+          cat /source/mosquitto.conf > /auth/mosquitto.conf
+          mosquitto_passwd -b -c /auth/passwords coldguard "$MQTT_PASSWORD"
+          chmod 600 /auth/mosquitto.conf /auth/passwords
+          test -s /auth/passwords
+          test -s /auth/mosquitto.conf
         resources:
           requests:
             cpu: 10m
@@ -113,6 +116,9 @@ spec:
         volumeMounts:
         - name: auth
           mountPath: /auth
+        - name: config
+          mountPath: /source
+          readOnly: true
   replicas: 1
   strategy:
     type: Recreate

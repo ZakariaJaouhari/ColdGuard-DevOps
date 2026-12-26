@@ -41,3 +41,12 @@ for ns in ("dev", "recette", "prod"):
                     assert name in ("frontend","backend")
                     assert peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"] == "kube-system"
     print(ns, len(docs), "ressources validées")
+
+    mqtt = index["Deployment", "mqtt"]["spec"]["template"]["spec"]
+    init = mqtt["initContainers"][0]
+    broker = mqtt["containers"][0]
+    assert broker["volumeMounts"] == [dict(name="auth", mountPath="/auth", readOnly=True)]
+    assert broker["command"][-1] == "/auth/mosquitto.conf"
+    assert {m["mountPath"] for m in init["volumeMounts"]} == {"/source", "/auth"}
+    assert "/source/mosquitto.conf > /auth/mosquitto.conf" in init["command"][-1]
+    subprocess.run(["sh", "-n", "-c", init["command"][-1]], check=True)

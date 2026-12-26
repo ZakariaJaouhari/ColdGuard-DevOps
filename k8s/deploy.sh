@@ -31,7 +31,7 @@ if [[ -n "$existing" ]]; then
   [[ $(k get ns "$ns" -o 'jsonpath={.metadata.labels.app\.kubernetes\.io/part-of}') == coldguard ]] || {
     echo "Namespace existant non géré par ColdGuard" >&2; exit 1; }
 else
-  sed '/^---/,$d' "$ns/entry.yaml" | k create -f -
+  sed '/^---/,$d' "$ns/entry.yaml" | k create --save-config -f -
 fi
 for name in app-credentials mysql-admin; do
   if [[ -z $(k -n "$ns" get secret "$name" --ignore-not-found -o name) ]]; then
