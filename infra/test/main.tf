@@ -7,7 +7,7 @@ terraform {
     }
   }
   backend "s3" {
-    region       = "eu-west-3"
+    region       = "eu-north-1"
     key          = "coldguard/test/terraform.tfstate"
     encrypt      = true
     use_lockfile = true
@@ -24,11 +24,11 @@ variable "account_id" {
 
 locals {
   name = "coldguard-test"
-  zone = "eu-west-3a"
+  zone = "eu-north-1a"
 }
 
 provider "aws" {
-  region              = "eu-west-3"
+  region              = "eu-north-1"
   allowed_account_ids = [var.account_id]
   default_tags {
     tags = { Project = "ColdGuard", Environment = "test", ManagedBy = "Terraform" }

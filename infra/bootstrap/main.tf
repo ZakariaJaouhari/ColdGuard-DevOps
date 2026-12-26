@@ -17,7 +17,7 @@ variable "account_id" {
 }
 
 provider "aws" {
-  region              = "eu-west-3"
+  region              = "eu-north-1"
   allowed_account_ids = [var.account_id]
   default_tags {
     tags = { Project = "ColdGuard", Environment = "bootstrap" }
@@ -25,7 +25,7 @@ provider "aws" {
 }
 
 resource "aws_s3_bucket" "state" {
-  bucket        = "coldguard-tfstate-${var.account_id}-eu-west-3"
+  bucket        = "coldguard-tfstate-${var.account_id}-eu-north-1"
   force_destroy = false
   lifecycle {
     prevent_destroy = true

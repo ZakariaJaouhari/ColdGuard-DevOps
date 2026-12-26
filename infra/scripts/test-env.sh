@@ -10,11 +10,11 @@ case "$action" in
 esac
 : "${AWS_TEST_ACCOUNT_ID:?Compte AWS de test requis}"
 [[ "$AWS_TEST_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || exit 2
-export AWS_REGION=eu-west-3 AWS_DEFAULT_REGION=eu-west-3 TF_WORKSPACE=default
+export AWS_REGION=eu-north-1 AWS_DEFAULT_REGION=eu-north-1 TF_WORKSPACE=default
 export TF_VAR_account_id="$AWS_TEST_ACCOUNT_ID" TF_IN_AUTOMATION=1
 account=$(aws sts get-caller-identity --query Account --output text)
 [[ "$account" == "$AWS_TEST_ACCOUNT_ID" ]] || { echo "Compte AWS incorrect"; exit 1; }
-bucket="coldguard-tfstate-$account-eu-west-3"
+bucket="coldguard-tfstate-$account-eu-north-1"
 aws s3api head-bucket --bucket "$bucket" --expected-bucket-owner "$account"
 terraform init -input=false -reconfigure -backend-config="bucket=$bucket"
 terraform validate

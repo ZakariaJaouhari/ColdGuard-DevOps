@@ -76,7 +76,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708
         with:
           role-to-assume: ${{ vars.AWS_TEST_ROLE_ARN }}
-          aws-region: eu-west-3
+          aws-region: eu-north-1
           allowed-account-ids: ${{ vars.AWS_TEST_ACCOUNT_ID }}
           role-session-name: coldguard-${{ github.run_id }}
       - name: Exécuter le cycle Terraform de test

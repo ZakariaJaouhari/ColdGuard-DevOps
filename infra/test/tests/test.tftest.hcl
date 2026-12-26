@@ -26,7 +26,7 @@ variables {
 run "test_plan" {
   command = plan
   assert {
-    condition     = local.name == "coldguard-test" && local.zone == "eu-west-3a"
+    condition     = local.name == "coldguard-test" && local.zone == "eu-north-1a"
     error_message = "Environnement ou zone inattendue."
   }
 }

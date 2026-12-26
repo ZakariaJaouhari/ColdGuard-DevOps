@@ -1,10 +1,10 @@
 # Infrastructure AWS de test
 
-Cette infrastructure prépare un hôte Docker dans la région Paris (`eu-west-3`). Elle ne déploie pas les images applicatives ni les bases de recette ou de production.
+Cette infrastructure prépare un hôte Docker dans la région Stockholm (`eu-north-1`). Elle ne déploie pas les images applicatives ni les bases de recette ou de production.
 
 | Élément | Choix |
 |---|---|
-| Réseau | VPC `10.42.0.0/16`, sous-réseau `10.42.1.0/24`, zone `eu-west-3a`, passerelle Internet |
+| Réseau | VPC `10.42.0.0/16`, sous-réseau `10.42.1.0/24`, zone `eu-north-1a`, passerelle Internet |
 | Instance | Une EC2 Amazon Linux 2023 x86_64, `t3.medium`, IMDSv2 obligatoire |
 | Accès | IPv4 publique pour les sorties, aucune entrée dans le groupe de sécurité, TCP 443 sortant, administration par Session Manager |
 | Disques | Racine gp3 chiffrée de 24 Gio et volume gp3 chiffré de 20 Gio monté sur `/var/lib/docker` |
@@ -19,7 +19,7 @@ Préparer Terraform 1.10 ou plus récent (1.x), AWS CLI v2, Python 3 et une sess
 
 ```bash
 export AWS_TEST_ACCOUNT_ID=123456789012
-export AWS_REGION=eu-west-3
+export AWS_REGION=eu-north-1
 aws sts get-caller-identity
 terraform -chdir=infra/bootstrap init
 terraform -chdir=infra/bootstrap plan -var="account_id=$AWS_TEST_ACCOUNT_ID" -out=bootstrap.tfplan
@@ -43,7 +43,7 @@ infra/scripts/test-env.sh apply
 Le script valide le compte STS et le propriétaire du bucket, initialise le backend, attend le verrou, vérifie le plan JSON et applique le plan sauvegardé à cette exécution. L’opération `apply` recalcule le plan et refuse les remplacements destructifs. Elle attend les contrôles EC2 puis utilise SSM pour vérifier cloud-init, le montage du disque et Docker. Pour une session interactive, installer le plugin Session Manager et utiliser le rôle d’un opérateur autorisé.
 
 ```bash
-aws ssm start-session --region eu-west-3 --target "$(terraform -chdir=infra/test output -raw instance_id)"
+aws ssm start-session --region eu-north-1 --target "$(terraform -chdir=infra/test output -raw instance_id)"
 ```
 
 Pour **effacer les données du test et recréer la pile**, lancer uniquement la commande suivante. Une nouvelle AMI Amazon Linux peut être utilisée. La recréation n’est pas atomique.
