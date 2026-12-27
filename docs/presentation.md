@@ -42,7 +42,7 @@
 
 - Un nœud partagé, stockage local et faible marge CPU réservée.
 - Docker validé sur le parcours historique. Compatibilité containerd en échec.
-- Scan bloqué sur CVE-2025-24813. Vérifier le correctif et la montée en charge.
+- HPA validé sur Docker. Les deux images passent le seuil critique sur 3b925b7. Le déploiement reste à vérifier.
 - Recréation AWS réservée à une VM de test autorisée.
 
 # Démonstration

@@ -13,3 +13,14 @@ run,job,nom,resultat,url
 52139439910,161224674908,"release",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52139439910/job/161224674908
 52145586295,161244318929,"monitoring",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52145586295/job/161244318929
 52163558693,161301882953,"docker - CVE-2025-24813 sur 33194b3",failure,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52163558693/job/161301882953
+52163558668,161302084323,"HPA Docker 33194b3",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52163558668/job/161302084323
+52163558642,161301882607,"containerd 33194b3",failure,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52163558642/job/161301882607
+52164118397,161303653399,"Trivy Spring 32646f2",failure,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52164118397/job/161303653399
+52164118397,161303653449,"backend 32646f2",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52164118397/job/161303653449
+52164118397,161303653090,"frontend 32646f2",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52164118397/job/161303653090
+52166664507,161311865787,"Nginx 23f5540",failure,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52166664507/job/161311865787
+52167178894,161313562996,"Docker et Trivy",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52167178894/job/161313562996
+52167178894,161313563124,"backend",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52167178894/job/161313563124
+52167178894,161313563152,"frontend",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52167178894/job/161313563152
+52167178894,161314610592,"publish",skipped,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52167178894/job/161314610592
+52167178894,161314611430,"recette",skipped,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52167178894/job/161314611430
