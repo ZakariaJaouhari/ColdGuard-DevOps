@@ -48,7 +48,31 @@ for name in app-credentials mysql-admin; do
 done
 k -n "$ns" create secret tls coldguard-tls --cert="$crt" --key="$key" --dry-run=client -o yaml |
   k -n "$ns" apply --server-side -f -
-k apply -k "$ns"
+overlay=$ns
+if [[ ${2:-} == --lab && ${COLDGUARD_NATIVE_CI:-0} == 1 && ${COLDGUARD_RUNTIME:-containerd} == containerd ]]; then
+  # Ubuntu attaches host profiles by executable name. Request containerd's
+  # AppArmor profile explicitly, only on the disposable CI cluster.
+  overlay=$tmp/ci
+  mkdir "$overlay"
+  cp -R base "$ns" "$tmp/"
+  cat > "$overlay/kustomization.yaml" <<EOF
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../$ns
+patches:
+- target:
+    group: apps
+    kind: Deployment|StatefulSet
+    name: mqtt|mysql
+  patch: |-
+    - op: add
+      path: /spec/template/spec/securityContext/appArmorProfile
+      value:
+        type: RuntimeDefault
+EOF
+fi
+k apply -k "$overlay"
 for target in deployment/mqtt statefulset/mysql deployment/backend deployment/frontend; do
   timeout=360s
   if [[ $target == deployment/mqtt ]]; then timeout=90s; fi
