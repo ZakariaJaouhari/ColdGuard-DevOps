@@ -113,6 +113,21 @@ jobs:
             revision=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")
             test "$revision" = "$GITHUB_SHA"
           done
+      - name: Bloquer les vulnérabilités critiques des images testées
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install PyYAML==6.0.2
+          python3 -m unittest discover -s scripts -p test_gate.py
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          for service in backend frontend; do
+            docker image save -o "$work/image.tar" "coldguard-$service:$GITHUB_SHA"
+            docker run --rm -v "$work:/scan" aquasec/trivy:0.77.0 image \
+              --input /scan/image.tar --cache-dir /scan/cache --scanners vuln \
+              --format json > "$work/report.json"
+            python3 scripts/gate.py "$work/report.json"
+          done
       - name: Exporter les images testées
         if: &publishable >-
           github.event_name == 'push' &&

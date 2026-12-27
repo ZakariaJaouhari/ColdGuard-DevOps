@@ -1,0 +1,14 @@
+run,job,nom,resultat,url
+52138380811,161227476941,"backend",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52138380811/job/161227476941
+52138380811,161227477100,"frontend",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52138380811/job/161227477100
+52138380811,161227477226,"docker",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52138380811/job/161227477226
+52138380811,161228305411,"publish",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52138380811/job/161228305411
+52138380811,161228493992,"recette / release",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52138380811/job/161228493992
+52138380849,161221273116,"validate",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52138380849/job/161221273116
+52138380849,161221877066,"aws-test",skipped,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52138380849/job/161221877066
+52138381002,161221275920,"manifests",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52138381002/job/161221275920
+52138381002,161221549728,"isolation (docker)",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52138381002/job/161221549728
+52138380766,161221272612,"isolation (containerd)",failure,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52138380766/job/161221272612
+52140986211,161229689159,"release",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52140986211/job/161229689159
+52139439910,161224674908,"release",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52139439910/job/161224674908
+52145586295,161244318929,"monitoring",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52145586295/job/161244318929
