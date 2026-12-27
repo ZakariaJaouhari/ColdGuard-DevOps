@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: prod
+resources:
+- ../base
+- entry.yaml
+configMapGenerator:
+- name: settings
+  literals:
+  - SPRING_PROFILES_ACTIVE=prod
+  - MYSQL_HOST=mysql
+  - MYSQL_USER=coldguard
+  - MYSQL_DATABASE=hospital_fridge_prod
+  - MYSQL_SSL_MODE=REQUIRED
+  - MQTT_ENABLED=true
+  - MQTT_USERNAME=coldguard
+  - MQTT_BROKER_URL=tcp://mqtt:1883
+  - MQTT_TOPIC=hospital/prod/fridges/+/telemetry
+  - CORS_ALLOWED_ORIGINS=https://prod.coldguard.test

@@ -143,3 +143,8 @@ Créer une branche depuis `develop` et proposer une pull request vers cette bran
 ## Infrastructure AWS
 
 Le [guide Terraform de test](infra/README.md) détaille les modules réseau et calcul, le stockage de l’état, la vérification du serveur et les commandes de recréation. Le déploiement est manuel et distinct de la publication des images GHCR.
+
+## Kubernetes
+
+Les [manifests et tests Kubernetes](k8s/README.md) couvrent dev, recette et prod
+sur un cluster K3s distinct du déploiement Docker Compose.

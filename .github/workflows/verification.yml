@@ -159,3 +159,12 @@ jobs:
             docker buildx imagetools inspect "$target"
             printf '%s\n' "- \`$target\`" >> "$GITHUB_STEP_SUMMARY"
           done
+
+  recette:
+    needs: publish
+    if: github.event_name == 'push' && vars.COLDGUARD_CD_ENABLED == 'true'
+    permissions:
+      contents: read
+      deployments: read
+      id-token: write
+    uses: ./.github/workflows/deploiement.yml
