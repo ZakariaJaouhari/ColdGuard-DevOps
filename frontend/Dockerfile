@@ -8,12 +8,14 @@ ARG VITE_API_URL=/api
 ARG VITE_WS_URL=/ws
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:stable-alpine
-USER root
-RUN apk --no-cache upgrade nginx brotli-libs
-USER 101:101
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+FROM alpine:3.24
+RUN apk add --no-cache 'nginx>=1.30.7-r0' \
+    && apk --no-cache upgrade
+COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/dist/ /usr/share/nginx/html/
+USER 101:101
+RUN nginx -e stderr -t && nginx -v
 EXPOSE 8080
 HEALTHCHECK --interval=5s --timeout=3s --retries=10 \
   CMD wget -qO- http://127.0.0.1:8080/ >/dev/null || exit 1
+CMD ["nginx", "-e", "stderr", "-g", "daemon off;"]
