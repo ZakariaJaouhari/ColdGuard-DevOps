@@ -29,4 +29,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Vérifier les trois environnements sur un cluster K3s jetable
+        env:
+          COLDGUARD_NATIVE_CI: "1"
         run: bash k8s/lab.sh

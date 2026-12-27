@@ -15,10 +15,12 @@ python3 k8s/verify.py
 bash k8s/lab.sh
 ```
 
-Le laboratoire utilise Docker en mode privilégié sur une machine Linux jetable,
+En local, le laboratoire utilise Docker en mode privilégié sur une machine Linux jetable,
 les ports locaux 16443 et 18443 et un kubeconfig temporaire. Il supprime
 uniquement son propre conteneur à la sortie, volumes de test compris.
-Le workflow Kubernetes exécute les deux commandes. Les trois namespaces,
+Dans GitHub Actions, le test MQTT tourne sur Docker puis le job isolation
+lance K3s directement sur un runner GitHub jetable. Il vérifie le SHA-256
+du binaire et expose Traefik sur la boucle locale via port-forward. Les trois namespaces,
 y compris celui nommé prod, utilisent des données de test et des certificats
 éphémères. Aucune identité AWS et aucun secret du cluster réel ne sont requis.
 Les images GHCR du commit bd0e3e4 doivent être accessibles et le nœud x86_64.

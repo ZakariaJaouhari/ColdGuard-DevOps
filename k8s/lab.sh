@@ -5,9 +5,25 @@ cd "$(dirname "$0")"
 umask 077
 tmp=$(mktemp -d)
 export KUBECONFIG="$tmp/config"
-cluster=$(docker run -d --privileged --tmpfs /run --tmpfs /var/run \
-  -p 127.0.0.1:16443:6443 -p 127.0.0.1:18443:443 \
-  rancher/k3s:v1.34.6-k3s1 server --snapshotter=native)
+cluster=
+native=${COLDGUARD_NATIVE_CI:-0}
+if [[ $native == 1 ]]; then
+  [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]] || exit 2
+  release=https://github.com/k3s-io/k3s/releases/download/v1.34.6%2Bk3s1
+  (
+    cd "$tmp"
+    curl -fsSL --retry 3 "$release/k3s" -o k3s
+    curl -fsSL --retry 3 "$release/sha256sum-amd64.txt" -o sums
+    awk '$2=="k3s" || $2=="*k3s"' sums | sha256sum -c -
+    chmod 700 k3s
+  )
+  sudo systemd-run --unit=coldguard-lab "$tmp/k3s" server --disable=servicelb \
+    --write-kubeconfig="$tmp/admin.yaml"
+else
+  cluster=$(docker run -d --privileged --tmpfs /run --tmpfs /var/run \
+    -p 127.0.0.1:16443:6443 -p 127.0.0.1:18443:443 \
+    rancher/k3s:v1.34.6-k3s1 server --snapshotter=native)
+fi
 cleanup() {
   if [[ $? != 0 ]]; then
     kubectl get pods -A || true
@@ -20,14 +36,23 @@ cleanup() {
     done
     kubectl get events -A --sort-by=.lastTimestamp | tail -35 || true
   fi
-  docker rm -fv "$cluster" >/dev/null
+  if [[ $native == 1 ]]; then
+    if [[ -n ${forward_pid:-} ]]; then kill "$forward_pid" || true; fi
+    sudo systemctl stop coldguard-lab || true
+  else
+    docker rm -fv "$cluster" >/dev/null
+  fi
   rm -rf "$tmp"
 }
 trap cleanup EXIT
 for attempt in {1..90}; do
-  if docker exec "$cluster" cat /etc/rancher/k3s/k3s.yaml 2>/dev/null |
-    sed 's@127.0.0.1:6443@127.0.0.1:16443@' > "$KUBECONFIG" &&
-    kubectl get ingressclass traefik >/dev/null 2>&1; then break; fi
+  if [[ $native == 1 ]]; then
+    sudo cat "$tmp/admin.yaml" > "$KUBECONFIG" 2>/dev/null || true
+  else
+    docker exec "$cluster" cat /etc/rancher/k3s/k3s.yaml 2>/dev/null |
+      sed 's@127.0.0.1:6443@127.0.0.1:16443@' > "$KUBECONFIG" || true
+  fi
+  if [[ -s "$KUBECONFIG" ]] && kubectl get ingressclass traefik >/dev/null 2>&1; then break; fi
   sleep 3
 done
 kubectl get ingressclass traefik
@@ -35,6 +60,10 @@ export COLDGUARD_CONTEXT
 COLDGUARD_CONTEXT=$(kubectl config current-context)
 kubectl -n kube-system rollout status deployment/traefik --timeout=180s
 kubectl -n kube-system rollout status deployment/local-path-provisioner --timeout=180s
+if [[ $native == 1 ]]; then
+  kubectl -n kube-system port-forward --address=127.0.0.1 service/traefik 18443:443 &
+  forward_pid=$!
+fi
 for ns in dev recette prod; do
   ./deploy.sh "$ns" --lab
   host="$ns.coldguard.test"
