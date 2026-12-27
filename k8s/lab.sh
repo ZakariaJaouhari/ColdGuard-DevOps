@@ -67,6 +67,11 @@ for attempt in {1..90}; do
   sleep 3
 done
 kubectl get ingressclass traefik
+kubectl wait --for=condition=Ready node --all --timeout=180s
+runtime=$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.containerRuntimeVersion}')
+expected=${COLDGUARD_RUNTIME:-containerd}
+echo "K3s native=$native : runtime $runtime (attendu $expected)"
+[[ "$runtime" == "$expected"://* ]] || exit 1
 kubectl get nodes -o 'custom-columns=NODE:.metadata.name,RUNTIME:.status.nodeInfo.containerRuntimeVersion'
 export COLDGUARD_CONTEXT
 COLDGUARD_CONTEXT=$(kubectl config current-context)

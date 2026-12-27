@@ -84,3 +84,17 @@ ne montent aucun jeton Kubernetes. Le namespace applique le profil restricted.
   les sessions WebSocket. Les stratégies Recreate peuvent interrompre le service.
 
 La [procédure de déploiement continu et de rollback](cd/README.md) décrit les accès OIDC et la promotion en production.
+
+## Reproduire la compatibilité containerd
+
+Le workflow containerd utilise par défaut le laboratoire Linux jetable de
+`bash k8s/lab.sh`. Docker héberge le nœud K3s privilégié. Le script vérifie
+que le kubelet utilise containerd avant de tester les trois namespaces.
+Le workflow Docker reste natif. Les deux parcours utilisent les mêmes
+assertions HTTPS, MQTT, RBAC, réseau et rollback.
+
+Pour reproduire le problème spécifique au runner Ubuntu, lancer manuellement
+Compatibilité K3s containerd avec native activé. Sur le job 161346382531,
+AppArmor a refusé SIGTERM entre les profils empilés de mysqld et containerd
+puis la sonde de démarrage a redémarré MySQL. Le succès du laboratoire
+conteneurisé ne démontre pas la résolution du conflit natif.
