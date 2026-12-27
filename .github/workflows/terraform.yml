@@ -34,6 +34,8 @@ jobs:
       - name: Vérifier les scripts et les protections du plan
         run: |
           bash -n infra/scripts/test-env.sh
+          bash -n infra/k3s/install.sh
+          bash -n infra/k3s/plan.sh
           bash -n infra/modules/compute/init.sh.tftpl
           python3 -m unittest discover -s infra/scripts
       - name: Vérifier Ansible et rejouer les permissions sur Amazon Linux 2023
@@ -41,9 +43,9 @@ jobs:
           bash -n infra/ansible/run.sh
           python3 infra/scripts/ansible_payload.py >/dev/null
           docker run --rm -v "$PWD/infra/ansible:/work:ro" -w /work amazonlinux:2023 bash ci.sh
-      - name: Valider les deux racines sans état distant
+      - name: Valider les racines sans état distant
         run: |
-          for root in infra/bootstrap infra/test; do
+          for root in infra/bootstrap infra/test infra/k3s; do
             terraform -chdir="$root" init -backend=false -input=false
             terraform -chdir="$root" validate
           done

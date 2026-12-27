@@ -36,6 +36,10 @@ class Release:
         self.ns = ns
         self.endpoint = endpoint
         self.curl = ["curl", "-sS", "--max-time", "6"]
+        if os.environ.get("SSM_TARGET") and not lab:
+            if url.port not in (None, 443):
+                raise ValueError("Le tunnel HTTPS attend le port 443")
+            self.curl += ["--connect-to", f"{url.hostname}:443:127.0.0.1:18443"]
         if lab:
             if ns != "recette" or endpoint != "https://recette.coldguard.test:18443":
                 raise ValueError("Démonstration limitée au laboratoire")

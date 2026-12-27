@@ -100,3 +100,19 @@ disponible. Il ne mesure pas une reprise après destruction du cluster.
 python3 -B -m unittest discover -s k8s/cd
 bash k8s/lab.sh
 ```
+
+## Préparation assistée des environnements
+
+Depuis un terminal de confiance, exécuter `python3 k8s/cd/environments.py`
+pour contrôler les deux environnements. Le script accepte GH_TOKEN ou demande
+le jeton localement sans l'afficher. Ne jamais le copier dans un message.
+La lecture demande accès aux environnements et variables du dépôt.
+Pour créer les environnements manquants et leurs règles, utiliser
+`python3 k8s/cd/environments.py --create LOGIN_GITHUB` avec le login du responsable
+prod et les droits GitHub correspondants. Le script refuse de modifier les
+protections si le CD est déjà activé. Les protections existantes incompatibles
+doivent être revues dans GitHub. Un statut non nul indique une étape restante,
+notamment si les variables du cluster sont absentes. Le script ne déploie rien.
+
+Pour le mode privé AWS avec transfert de ports, voir
+[la racine Terraform dédiée](../../infra/k3s/README.md).

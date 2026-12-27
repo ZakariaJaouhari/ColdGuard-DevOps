@@ -34,6 +34,7 @@ jobs:
       group: coldguard-release-${{ endsWith(inputs.operation, '-prod') && 'prod' || 'recette' }}
       cancel-in-progress: false
     env:
+      SSM_TARGET: ${{ vars.K3S_INSTANCE_ID }}
       NS: ${{ endsWith(inputs.operation, '-prod') && 'prod' || 'recette' }}
       OPERATION: ${{ inputs.operation }}
       ORIGIN: ${{ vars.COLDGUARD_URL }}
@@ -63,12 +64,31 @@ jobs:
           for app in backend frontend; do
             docker buildx imagetools inspect "ghcr.io/zakariajaouhari/coldguard-$app:$GITHUB_SHA"
           done
+      - name: Préparer le client Session Manager
+        if: env.SSM_TARGET != ''
+        run: |
+          if ! command -v session-manager-plugin >/dev/null; then
+            curl -fsSL --retry 3 https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb -o "$RUNNER_TEMP/ssm.deb"
+            sudo dpkg -i "$RUNNER_TEMP/ssm.deb"
+          fi
+          session-manager-plugin --version
+      - name: Obtenir les droits temporaires de transfert de ports
+        if: env.SSM_TARGET != ''
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708
+        with:
+          aws-region: eu-north-1
+          role-to-assume: ${{ vars.K3S_TUNNEL_ROLE }}
+          allowed-account-ids: ${{ vars.AWS_TEST_ACCOUNT_ID }}
+          role-session-name: coldguard-cd-${{ github.run_id }}
       - name: Déployer ou restaurer et contrôler HTTPS
         run: |
           set -euo pipefail
           umask 077
           export KUBECONFIG="$RUNNER_TEMP/coldguard-config"
           trap 'rm -f "$KUBECONFIG"' EXIT
+          if [[ -n "$SSM_TARGET" ]]; then
+            source k8s/cd/tunnels.sh
+          fi
           python3 k8s/cd/oidc.py config > "$KUBECONFIG"
           if [[ "$OPERATION" == rollback-* ]]; then
             python3 k8s/cd/release.py rollback "$NS" "$ORIGIN"
