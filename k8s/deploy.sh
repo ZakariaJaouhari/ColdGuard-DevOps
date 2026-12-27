@@ -74,15 +74,20 @@ patches:
     kind: StatefulSet
     name: mysql
   patch: |-
-    - op: replace
-      path: /spec/template/spec/containers/0/startupProbe/failureThreshold
-      value: 60
+    # Test buffered I/O on the runner's local-path volume.
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: --innodb-use-native-aio=OFF
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: --innodb-flush-method=fsync
 EOF
 fi
 k apply -k "$overlay"
 if [[ $overlay == "$tmp/ci" ]]; then
   # Keep the first startup diagnostics even if multiple restarts replace --previous.
   k -n "$ns" wait --for=create pod/mysql-0 --timeout=60s
+  k -n "$ns" wait --for=jsonpath='{.status.phase}'=Running pod/mysql-0 --timeout=120s
   kubectl --context "$COLDGUARD_CONTEXT" -n "$ns" logs -f mysql-0 -c mysql \
     --pod-running-timeout=120s > "$tmp/mysql-startup.log" 2>&1 &
   mysql_logger=$!
@@ -92,6 +97,9 @@ if [[ $overlay == "$tmp/ci" ]]; then
     wait "$mysql_logger" 2>/dev/null || true
     if (( result != 0 )); then
       echo "::group::MySQL $ns - premier démarrage"
+      if [[ ! -s "$tmp/mysql-startup.log" ]]; then
+        echo "Aucun journal MySQL capturé"
+      fi
       grep -Ei 'InnoDB|MY-[0-9]+|error|warning|initializ' "$tmp/mysql-startup.log" |
         grep -Eiv 'password|credential|token|secret|identified by' | tail -60 || true
       echo "::endgroup::"
@@ -102,7 +110,6 @@ if [[ $overlay == "$tmp/ci" ]]; then
 fi
 for target in deployment/mqtt statefulset/mysql deployment/backend deployment/frontend; do
   timeout=360s
-  if [[ $target == statefulset/mysql && $overlay == "$tmp/ci" ]]; then timeout=660s; fi
   if [[ $target == deployment/mqtt ]]; then timeout=90s; fi
   k -n "$ns" rollout status "$target" --timeout="$timeout"
 done
