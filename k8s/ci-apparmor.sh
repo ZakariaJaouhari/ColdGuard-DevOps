@@ -31,6 +31,8 @@ extend_profile mysqld <<'RULES'
   /etc/my.cnf.d/ r,
   /etc/my.cnf.d/*.cnf r,
   /etc/pki/tls/openssl.cnf r,
+  /etc/pki/tls/openssl.d/ r,
+  /etc/pki/tls/openssl.d/*.cnf r,
   /etc/crypto-policies/back-ends/openssl*.config r,
   /usr/share/mysql-8.4/** r,
 RULES
