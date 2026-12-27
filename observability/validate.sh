@@ -3,8 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 python3 -B -m unittest -v test_stack
 bash -n install.sh
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+tmp="$work/config"
+mkdir "$tmp"
 python3 -B - "$tmp" <<'PY'
 import json,render,sys
 from pathlib import Path
@@ -17,6 +19,10 @@ PY
 cp alerts.test.yml "$tmp/"
 # Use a dummy URL for syntax validation. No outbound network is needed.
 printf 'https://localhost/example' > "$tmp/url"
+# The host parent stays private. Only mount the non-secret fixtures so
+# each image's unprivileged user can traverse the directory and read them.
+chmod 755 "$tmp"
+chmod 644 "$tmp"/*
 run() {
   docker run --rm --network none -v "$tmp:/config:ro" -v "$tmp:/notify:ro" -w /config "$@"
 }
