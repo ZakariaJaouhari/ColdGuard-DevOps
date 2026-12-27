@@ -1,0 +1,77 @@
+name: Déploiement ColdGuard
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Opération à effectuer depuis main
+        type: choice
+        options: [promouvoir-prod, rollback-prod, rollback-recette]
+        required: true
+      confirmation:
+        description: Recopier exactement le nom de l’opération
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  deployments: read
+  id-token: write
+
+jobs:
+  release:
+    if: >-
+      github.repository == 'ZakariaJaouhari/ColdGuard-DevOps' &&
+      vars.COLDGUARD_CD_ENABLED == 'true' &&
+      ((github.event_name == 'push' && contains(fromJSON('["refs/heads/develop","refs/heads/release","refs/heads/main"]'), github.ref)) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+        inputs.confirmation == inputs.operation &&
+        contains(fromJSON('["promouvoir-prod","rollback-prod","rollback-recette"]'), inputs.operation)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ endsWith(inputs.operation, '-prod') && 'prod' || 'recette' }}
+    concurrency:
+      group: coldguard-release-${{ endsWith(inputs.operation, '-prod') && 'prod' || 'recette' }}
+      cancel-in-progress: false
+    env:
+      NS: ${{ endsWith(inputs.operation, '-prod') && 'prod' || 'recette' }}
+      OPERATION: ${{ inputs.operation }}
+      ORIGIN: ${{ vars.COLDGUARD_URL }}
+      CLUSTER: ${{ vars.KUBE_SERVER }}
+      CA: ${{ vars.KUBE_CA_B64 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Vérifier le commit et la recette avant promotion
+        if: "!startsWith(inputs.operation, 'rollback-')"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          if [[ "$NS" == prod ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$GITHUB_SHA&environment=recette&per_page=100" \
+              --jq '.[0].id' > "$RUNNER_TEMP/recette"
+            id=$(cat "$RUNNER_TEMP/recette")
+            [[ "$id" =~ ^[0-9]+$ ]]
+            test "$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[0].state')" = success
+          fi
+      - name: Vérifier les deux images GHCR
+        if: "!startsWith(inputs.operation, 'rollback-')"
+        run: |
+          for app in backend frontend; do
+            docker buildx imagetools inspect "ghcr.io/zakariajaouhari/coldguard-$app:$GITHUB_SHA"
+          done
+      - name: Déployer ou restaurer et contrôler HTTPS
+        run: |
+          set -euo pipefail
+          umask 077
+          export KUBECONFIG="$RUNNER_TEMP/coldguard-config"
+          trap 'rm -f "$KUBECONFIG"' EXIT
+          python3 k8s/cd/oidc.py config > "$KUBECONFIG"
+          if [[ "$OPERATION" == rollback-* ]]; then
+            python3 k8s/cd/release.py rollback "$NS" "$ORIGIN"
+          else
+            python3 k8s/cd/release.py deploy "$NS" "$ORIGIN" --sha "$GITHUB_SHA"
+          fi

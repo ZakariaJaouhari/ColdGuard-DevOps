@@ -87,3 +87,5 @@ for ns in dev recette prod; do
   kubectl -n "$ns" logs deployment/backend -c backend | grep -F "MQTT subscription active on hospital/$ns/fridges/+/telemetry"
 done
 ./isolation.sh
+kubectl -n recette get secret coldguard-tls -o 'jsonpath={.data.tls\.crt}' | base64 -d > "$tmp/ca"
+LAB_CA="$tmp/ca" python3 cd/release.py demo recette https://recette.coldguard.test:18443

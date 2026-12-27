@@ -77,3 +77,5 @@ ne montent aucun jeton Kubernetes. Le namespace applique le profil restricted.
 - Le HPA ajuste le frontend entre 1 et 4 répliques avec une cible CPU de 70 %.
   Le backend reste unique pour éviter les doubles traitements MQTT et conserver
   les sessions WebSocket. Les stratégies Recreate peuvent interrompre le service.
+
+La [procédure de déploiement continu et de rollback](cd/README.md) décrit les accès OIDC et la promotion en production.
