@@ -22,6 +22,10 @@ jobs:
         run: python3 k8s/check-mqtt.py
   isolation:
     needs: manifests
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [containerd, docker]
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -31,4 +35,5 @@ jobs:
       - name: Vérifier les trois environnements sur un cluster K3s jetable
         env:
           COLDGUARD_NATIVE_CI: "1"
+          COLDGUARD_RUNTIME: ${{ matrix.runtime }}
         run: bash k8s/lab.sh

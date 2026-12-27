@@ -49,7 +49,7 @@ done
 k -n "$ns" create secret tls coldguard-tls --cert="$crt" --key="$key" --dry-run=client -o yaml |
   k -n "$ns" apply --server-side -f -
 k apply -k "$ns"
-for target in statefulset/mysql deployment/mqtt deployment/backend deployment/frontend; do
+for target in deployment/mqtt statefulset/mysql deployment/backend deployment/frontend; do
   timeout=360s
   if [[ $target == deployment/mqtt ]]; then timeout=90s; fi
   k -n "$ns" rollout status "$target" --timeout="$timeout"

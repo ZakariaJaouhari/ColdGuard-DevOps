@@ -17,7 +17,12 @@ if [[ $native == 1 ]]; then
     awk '$2=="k3s" || $2=="*k3s"' sums | sha256sum -c -
     chmod 700 k3s
   )
-  sudo systemd-run --unit=coldguard-lab "$tmp/k3s" server --disable=servicelb \
+  case ${COLDGUARD_RUNTIME:-containerd} in
+    containerd) runtime_args=(--disable=servicelb) ;;
+    docker) docker info --format '{{.ServerVersion}}'; runtime_args=(--disable=servicelb --docker) ;;
+    *) exit 2 ;;
+  esac
+  sudo systemd-run --unit=coldguard-lab "$tmp/k3s" server "${runtime_args[@]}" \
     --write-kubeconfig="$tmp/admin.yaml"
 else
   cluster=$(docker run -d --privileged --tmpfs /run --tmpfs /var/run \
@@ -29,10 +34,16 @@ cleanup() {
     kubectl get pods -A || true
     for ns in dev recette prod; do
       kubectl get namespace "$ns" >/dev/null 2>&1 || continue
-      kubectl -n "$ns" get pods -l app=mqtt -o jsonpath='{.items[*].status.containerStatuses[*].lastState}' || true
-      echo
-      kubectl -n "$ns" logs deployment/mqtt -c mqtt --tail=30 || true
-      kubectl -n "$ns" logs deployment/mqtt -c mqtt --previous --tail=30 || true
+      for app in mqtt mysql; do
+        echo "::group::$ns / $app"
+        kubectl -n "$ns" get pods -l "app=$app" -o 'custom-columns=POD:.metadata.name,IMAGE:.status.containerStatuses[*].imageID,EXIT:.status.containerStatuses[*].lastState.terminated.exitCode,REASON:.status.containerStatuses[*].lastState.terminated.reason' || true
+        for mode in --previous=true --previous=false; do
+          kubectl -n "$ns" logs -l "app=$app" -c "$app" "$mode" --tail=60 2>&1 |
+            grep -Eiv 'password|credential|token|secret' || true
+        done
+        echo "::endgroup::"
+      done
+      kubectl -n "$ns" get pvc || true
     done
     kubectl get events -A --sort-by=.lastTimestamp | tail -35 || true
   fi
@@ -56,6 +67,7 @@ for attempt in {1..90}; do
   sleep 3
 done
 kubectl get ingressclass traefik
+kubectl get nodes -o 'custom-columns=NODE:.metadata.name,RUNTIME:.status.nodeInfo.containerRuntimeVersion'
 export COLDGUARD_CONTEXT
 COLDGUARD_CONTEXT=$(kubectl config current-context)
 kubectl -n kube-system rollout status deployment/traefik --timeout=180s

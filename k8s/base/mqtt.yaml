@@ -74,7 +74,17 @@ spec:
           test -s "$config"
           id
           ls -ld . "$config" passwords
-          mosquitto -c "$config" --test-config
+          if ! mosquitto -c "$config" --test-config; then
+            echo "Lecture depuis le shell et contrôle du fichier local"
+            wc -c "$config"
+            ulimit -n
+            cat /proc/self/attr/current 2>/dev/null || true
+            cp "$config" ./check.conf
+            mosquitto -c ./check.conf --test-config || echo "Échec avec une copie privée"
+            printf 'listener 1883\nallow_anonymous false\n' > minimal.conf
+            mosquitto -c ./minimal.conf --test-config || echo "Échec avec une configuration minimale"
+            exit 3
+          fi
           exec mosquitto -c "$config"
         volumeMounts:
         - name: runtime
