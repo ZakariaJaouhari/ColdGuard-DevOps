@@ -1,0 +1,34 @@
+rule_files: [rules.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'up{job="spring",namespace="dev"}'
+        values: '0+0x30'
+      - series: 'http_server_requests_seconds_count{job="spring",namespace="recette",uri="/api/fridges",status="500"}'
+        values: '0+30x30'
+      - series: 'http_server_requests_seconds_bucket{job="spring",namespace="recette",uri="/api/fridges",le="0.5"}'
+        values: '0+0x30'
+      - series: 'http_server_requests_seconds_bucket{job="spring",namespace="recette",uri="/api/fridges",le="1"}'
+        values: '0+30x30'
+      - series: 'http_server_requests_seconds_bucket{job="spring",namespace="recette",uri="/api/fridges",le="+Inf"}'
+        values: '0+30x30'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ColdGuardBackendDown
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: ColdGuardBackendDown
+        exp_alerts:
+          - exp_labels: {namespace: dev, job: spring, severity: critical}
+            exp_annotations: {summary: "Collecte Spring indisponible"}
+      - eval_time: 10m
+        alertname: ColdGuardHighErrors
+        exp_alerts:
+          - exp_labels: {namespace: recette, severity: critical}
+            exp_annotations: {summary: "Au moins 1 % de réponses HTTP 5xx"}
+      - eval_time: 10m
+        alertname: ColdGuardHighLatency
+        exp_alerts:
+          - exp_labels: {namespace: recette, severity: warning}
+            exp_annotations: {summary: "Latence p95 supérieure à 500 ms"}

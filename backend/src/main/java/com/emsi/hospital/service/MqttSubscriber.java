@@ -1,7 +1,7 @@
 package com.emsi.hospital.service;
 
 import com.emsi.hospital.dto.TelemetryMessage;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken;

@@ -45,6 +45,8 @@ frontend/vite.config.d.ts
 backend/data/
 application-local.yml
 application-local.yaml
+
+# Generated frontend reports
 frontend/reports/
 
 # Terraform state, plans and local configuration
