@@ -18,8 +18,13 @@ bash k8s/lab.sh
 En local, le laboratoire utilise Docker en mode privilégié sur une machine Linux jetable,
 les ports locaux 16443 et 18443 et un kubeconfig temporaire. Il supprime
 uniquement son propre conteneur à la sortie, volumes de test compris.
-Dans GitHub Actions, le test MQTT tourne sur Docker puis le job isolation
-lance K3s directement sur un runner GitHub jetable. Il vérifie le SHA-256
+Dans GitHub Actions, le workflow Kubernetes ColdGuard valide les manifestes,
+MQTT et l’isolation avec Docker, le moteur du cluster AWS. Le workflow
+Compatibilité K3s containerd exécute le même laboratoire séparément sur les
+push et les pull requests qui touchent Kubernetes. Son résultat reste visible
+même en cas d’échec. Les règles de branche déterminent les contrôles requis.
+
+Chaque laboratoire lance K3s sur un runner GitHub jetable. Il vérifie le SHA-256
 du binaire et expose Traefik sur la boucle locale via port-forward. Les trois namespaces,
 y compris celui nommé prod, utilisent des données de test et des certificats
 éphémères. Aucune identité AWS et aucun secret du cluster réel ne sont requis.

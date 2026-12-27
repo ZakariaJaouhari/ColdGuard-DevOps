@@ -23,10 +23,7 @@ jobs:
         run: python3 k8s/check-mqtt.py
   isolation:
     needs: manifests
-    strategy:
-      fail-fast: false
-      matrix:
-        runtime: [containerd, docker]
+    name: isolation (docker)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -34,24 +31,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Installer socat pour le transfert de port Traefik
-        if: matrix.runtime == 'docker'
         run: |
           if ! command -v socat >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends socat
           fi
           socat -V
-      - name: Autoriser les lectures des images MQTT et MySQL dans les profils AppArmor du runner
-        if: matrix.runtime == 'containerd'
-        env:
-          COLDGUARD_RUNTIME: containerd
-        run: bash k8s/ci-apparmor.sh
       - name: Vérifier les trois environnements sur un cluster K3s jetable
         env:
           COLDGUARD_NATIVE_CI: "1"
-          COLDGUARD_RUNTIME: ${{ matrix.runtime }}
+          COLDGUARD_RUNTIME: docker
         run: bash k8s/lab.sh
-      - name: Rechercher les refus AppArmor liés aux services
-        if: failure() && matrix.runtime == 'containerd'
-        run: |
-          sudo journalctl -k -b --no-pager | grep 'apparmor="DENIED"' | grep -E 'mosquitto|mysqld' | tail -20 || true
