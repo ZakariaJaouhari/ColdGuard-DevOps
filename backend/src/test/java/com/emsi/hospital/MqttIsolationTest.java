@@ -2,7 +2,7 @@ package com.emsi.hospital;
 
 import com.emsi.hospital.service.MqttSubscriber;
 import com.emsi.hospital.service.TelemetryService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import org.eclipse.paho.client.mqttv3.MqttMessage;
 import org.junit.jupiter.api.Test;
