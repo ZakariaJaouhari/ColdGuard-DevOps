@@ -66,6 +66,7 @@ public class TelemetryService {
         reading.setTemperature(message.getTemperature());
         reading.setHumidity(message.getHumidity());
         reading.setBattery(message.getBattery() == null ? 100 : message.getBattery());
+        reading.setDoorOpen(Boolean.TRUE.equals(message.getDoorOpen()));
         reading.setRecordedAt(recordedAt);
         reading.setSourceTopic(sourceTopic);
         SensorReading savedReading = readingRepository.save(reading);
@@ -144,6 +145,8 @@ public class TelemetryService {
         if (req.maxTemperature() != null) refrigerator.setMaxTemperature(req.maxTemperature());
         refrigerator.setLatitude(req.latitude());
         refrigerator.setLongitude(req.longitude());
+        refrigerator.setHospitalPhone(req.hospitalPhone());
+        refrigerator.setControleurPhone(req.controleurPhone());
         return HospitalMapping.toRefrigeratorResponse(refrigeratorRepository.save(refrigerator));
     }
 

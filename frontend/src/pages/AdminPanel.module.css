@@ -389,6 +389,18 @@
   font-weight: 700;
 }
 
+.phoneBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  background: #e3f2fd;
+  color: #1565c0;
+  border-radius: 20px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
 .editBtn {
   padding: 0 14px;
   height: 32px;

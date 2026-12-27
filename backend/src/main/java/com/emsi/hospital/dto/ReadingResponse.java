@@ -8,6 +8,7 @@ public record ReadingResponse(
         double temperature,
         double humidity,
         int battery,
+        boolean doorOpen,
         Instant recordedAt
 ) {
 }

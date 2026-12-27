@@ -10,6 +10,7 @@ import org.eclipse.paho.client.mqttv3.MqttClient;
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 import org.eclipse.paho.client.mqttv3.MqttException;
 import org.eclipse.paho.client.mqttv3.MqttMessage;
+import org.eclipse.paho.client.mqttv3.MqttTopic;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -100,12 +101,27 @@ public class MqttSubscriber implements MqttCallbackExtended {
 
     @Override
     public void messageArrived(String sourceTopic, MqttMessage mqttMessage) {
+        String payload = new String(mqttMessage.getPayload(), StandardCharsets.UTF_8);
+        if (!MqttTopic.isMatched(topic, sourceTopic)) {
+            log.warn("Ignoring MQTT message outside configured subscription");
+            return;
+        }
         try {
-            String payload = new String(mqttMessage.getPayload(), StandardCharsets.UTF_8);
             TelemetryMessage telemetryMessage = objectMapper.readValue(payload, TelemetryMessage.class);
+            if (telemetryMessage == null || telemetryMessage.getDeviceId() == null
+                    || telemetryMessage.getDeviceId().isBlank() || telemetryMessage.getTemperature() == null
+                    || telemetryMessage.getHumidity() == null) {
+                log.warn("Missing required telemetry fields on {}", sourceTopic);
+                return;
+            }
+            if (!sourceTopic.equals(topic.replace("+", telemetryMessage.getDeviceId()))) {
+                log.warn("Ignoring MQTT message with inconsistent device ID");
+                return;
+            }
             telemetryService.ingest(telemetryMessage, sourceTopic);
+            log.info("Telemetry ingested: deviceId={} temperature={}", telemetryMessage.getDeviceId(), telemetryMessage.getTemperature());
         } catch (Exception exception) {
-            log.warn("Invalid MQTT payload on {}: {}", sourceTopic, exception.getMessage());
+            log.warn("Invalid MQTT payload on {}: {} | payload: {}", sourceTopic, exception.getMessage(), payload);
         }
     }
 

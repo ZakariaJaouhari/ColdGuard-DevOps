@@ -1,0 +1,19 @@
+---
+- name: Configurer la VM ColdGuard via SSM
+  hosts: coldguard_test
+  become: false
+  pre_tasks:
+    - name: Vérifier la plateforme avant modification
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == "Amazon"
+          - ansible_facts.distribution_major_version == "2023"
+          - ansible_facts.architecture == "x86_64"
+          - ansible_facts.user_id == "root"
+    - name: Exiger le montage EBS de Docker
+      ansible.builtin.command: mountpoint -q /var/lib/docker
+      changed_when: false
+  roles:
+    - systeme
+    - conteneurs
+    - acces

@@ -1,0 +1,16 @@
+# CI builds these tags once. The persistence test reuses the same local images.
+services:
+  backend:
+    image: coldguard-backend:${COLDGUARD_SHA:?Commit SHA required}
+    pull_policy: never
+    build:
+      labels:
+        org.opencontainers.image.source: ${COLDGUARD_SOURCE:?Repository URL required}
+        org.opencontainers.image.revision: ${COLDGUARD_SHA}
+  frontend:
+    image: coldguard-frontend:${COLDGUARD_SHA:?Commit SHA required}
+    pull_policy: never
+    build:
+      labels:
+        org.opencontainers.image.source: ${COLDGUARD_SOURCE}
+        org.opencontainers.image.revision: ${COLDGUARD_SHA}

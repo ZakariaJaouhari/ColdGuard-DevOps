@@ -35,6 +35,8 @@ public class Refrigerator {
     private String status;
     private Double latitude;
     private Double longitude;
+    private String hospitalPhone;
+    private String controleurPhone;
 
     public Long getId() {
         return id;
@@ -138,5 +140,21 @@ public class Refrigerator {
 
     public void setLongitude(Double longitude) {
         this.longitude = longitude;
+    }
+
+    public String getHospitalPhone() {
+        return hospitalPhone;
+    }
+
+    public void setHospitalPhone(String hospitalPhone) {
+        this.hospitalPhone = hospitalPhone;
+    }
+
+    public String getControleurPhone() {
+        return controleurPhone;
+    }
+
+    public void setControleurPhone(String controleurPhone) {
+        this.controleurPhone = controleurPhone;
     }
 }

@@ -1,0 +1,31 @@
+name: Compatibilité K3s containerd
+on:
+  workflow_dispatch:
+  push:
+    paths: ['k8s/**', '.github/workflows/kubernetes.yml', '.github/workflows/containerd.yml']
+  pull_request:
+    paths: ['k8s/**', '.github/workflows/kubernetes.yml', '.github/workflows/containerd.yml']
+permissions:
+  contents: read
+jobs:
+  isolation:
+    name: isolation (containerd)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Autoriser les lectures des images MQTT et MySQL dans les profils AppArmor du runner
+        env:
+          COLDGUARD_RUNTIME: containerd
+        run: bash k8s/ci-apparmor.sh
+      - name: Vérifier les trois environnements sur un cluster K3s jetable
+        env:
+          COLDGUARD_NATIVE_CI: "1"
+          COLDGUARD_RUNTIME: containerd
+        run: bash k8s/lab.sh
+      - name: Rechercher les refus AppArmor liés aux services
+        if: failure()
+        run: |
+          sudo journalctl -k -b --no-pager | grep 'apparmor="DENIED"' | grep -E 'mosquitto|mysqld' | tail -20 || true

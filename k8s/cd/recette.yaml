@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: coldguard-release
+  namespace: recette
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: coldguard-release
+subjects:
+  - kind: User
+    apiGroup: rbac.authorization.k8s.io
+    name: github:repo:ZakariaJaouhari@133804406/ColdGuard-DevOps@1511708458:environment:recette

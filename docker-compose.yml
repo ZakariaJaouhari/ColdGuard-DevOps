@@ -1,0 +1,72 @@
+name: coldguard-dev
+services:
+  mysql:
+    image: mysql:8.4
+    user: mysql
+    environment:
+      MYSQL_DATABASE: hospital_fridge_db
+      MYSQL_USER: coldguard
+      MYSQL_PASSWORD: ${COLDGUARD_DB_PASSWORD:?Utiliser --env-file .env.mysql}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql --protocol=TCP -h127.0.0.1 -u$$MYSQL_USER $$MYSQL_DATABASE -e 'SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 20s
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    user: mosquitto
+    volumes:
+      - ./docker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "127.0.0.1", "-t", "health", "-n"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build: ./backend
+    user: "10001:10001"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mqtt:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: hospital_fridge_db
+      MYSQL_USER: coldguard
+      MYSQL_PASSWORD: ${COLDGUARD_DB_PASSWORD:?Utiliser --env-file .env.mysql}
+      MQTT_ENABLED: "true"
+      MQTT_BROKER_URL: tcp://mqtt:1883
+      CORS_ALLOWED_ORIGINS: http://localhost:${COLDGUARD_PORT:-8088},http://127.0.0.1:${COLDGUARD_PORT:-8088}
+    networks: [web, data]
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /api
+        VITE_WS_URL: /ws
+    user: "101:101"
+    ports:
+      - "127.0.0.1:${COLDGUARD_PORT:-8088}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [web]
+
+networks:
+  web:
+  data:
+    internal: true
+volumes:
+  mysql_data:

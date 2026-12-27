@@ -38,7 +38,7 @@ public class AlertController {
         Long userId = TokenUtils.extractUserId(auth);
         if (userId != null) {
             AppUser user = userRepository.findById(userId).orElse(null);
-            if (user != null && "technician".equals(user.getRole())) {
+            if (user != null && "controleur".equals(user.getRole())) {
                 List<String> deviceIds = user.getAssignedFridges().stream()
                         .map(Refrigerator::getDeviceId).toList();
                 return alertService.getAlertsForDevices(resolved, deviceIds);

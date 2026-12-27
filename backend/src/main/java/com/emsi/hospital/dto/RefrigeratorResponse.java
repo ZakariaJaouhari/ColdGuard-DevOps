@@ -15,6 +15,8 @@ public record RefrigeratorResponse(
         Instant lastSeenAt,
         String status,
         Double latitude,
-        Double longitude
+        Double longitude,
+        String hospitalPhone,
+        String controleurPhone
 ) {
 }
