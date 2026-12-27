@@ -121,14 +121,16 @@ jobs:
           python3 -m unittest discover -s scripts -p test_gate.py
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
+          scan_failed=0
           for service in backend frontend; do
             docker image save -o "$work/image.tar" "coldguard-$service:$GITHUB_SHA"
             echo "Analyse de $service"
             docker run --rm --user "$(id -u):$(id -g)" -e HOME=/scan -v "$work:/scan" aquasec/trivy:0.77.0 image \
               --input /scan/image.tar --cache-dir /scan/cache --scanners vuln \
               --format json > "$work/report.json"
-            python3 scripts/gate.py "$work/report.json"
+            python3 scripts/gate.py "$work/report.json" || scan_failed=1
           done
+          exit "$scan_failed"
       - name: Exporter les images testées
         if: &publishable >-
           github.event_name == 'push' &&
