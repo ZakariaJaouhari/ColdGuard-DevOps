@@ -48,6 +48,7 @@ application-local.yaml
 frontend/reports/
 
 # Terraform state, plans and local configuration
+# Keep .terraform.lock.hcl tracked for reproducible provider installs.
 **/.terraform/
 *.tfstate*
 *.tfplan
