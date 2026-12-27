@@ -34,7 +34,7 @@ resource "aws_iam_role" "tunnel" {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           "token.actions.githubusercontent.com:sub" = [
-            for ns in ["recette", "prod"] : "repo:ZakariaJaouhari/ColdGuard-DevOps:environment:${ns}"
+            for ns in ["recette", "prod"] : "repo:ZakariaJaouhari@133804406/ColdGuard-DevOps@1511708458:environment:${ns}"
           ]
         }
       }
@@ -50,7 +50,7 @@ resource "aws_iam_role_policy" "tunnel" {
     Statement = [
       {
         Effect = "Allow", Action = "ssm:StartSession", Resource = aws_instance.node.arn
-        Condition = { Bool = { "ssm:SessionDocumentAccessCheck" = "true" } }
+        Condition = { BoolIfExists = { "ssm:SessionDocumentAccessCheck" = "true" } }
       },
       {
         Effect = "Allow", Action = "ssm:StartSession", Resource = aws_ssm_document.tunnel.arn

@@ -27,7 +27,7 @@ kube-apiserver-arg:
   - oidc-issuer-url=https://token.actions.githubusercontent.com
   - oidc-client-id=coldguard-k3s
   - oidc-username-claim=sub
-  - oidc-username-prefix=github:
+  - "oidc-username-prefix=github:"
   - oidc-required-claim=repository=ZakariaJaouhari/ColdGuard-DevOps
 ```
 

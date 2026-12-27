@@ -63,7 +63,7 @@ infra/scripts/test-env.sh destroy coldguard-test
 Sur push ou PR modifiant l’infrastructure, le workflow `Infrastructure ColdGuard` valide le code et exécute les tests Terraform avec un provider simulé, sans identifiants cloud. Pour utiliser AWS depuis Actions, intégrer le workflow à la branche par défaut `main`, puis préparer les éléments suivants.
 
 1. Créer un environnement GitHub `coldguard-test`, limité à `main`, et configurer l’approbation des déploiements.
-2. Dans le compte de test, créer ou réutiliser le fournisseur OIDC `https://token.actions.githubusercontent.com` et un rôle distinct du rôle de la VM. Limiter la confiance à `sts:AssumeRoleWithWebIdentity` avec `aud = sts.amazonaws.com` et `sub = repo:ZakariaJaouhari/ColdGuard-DevOps:environment:coldguard-test`.
+2. Dans le compte de test, créer ou réutiliser le fournisseur OIDC `https://token.actions.githubusercontent.com` et un rôle distinct du rôle de la VM. Limiter la confiance à `sts:AssumeRoleWithWebIdentity` avec `aud = sts.amazonaws.com` et `sub = repo:ZakariaJaouhari@133804406/ColdGuard-DevOps@1511708458:environment:coldguard-test`.
 3. Renseigner les variables d’environnement GitHub `AWS_TEST_ACCOUNT_ID` et `AWS_TEST_ROLE_ARN`. Aucune clé AWS longue durée n’est nécessaire.
 4. Dans Actions, sélectionner le workflow, puis **Run workflow** sur `main`. Commencer par `plan`. Pour `apply`, `destroy` ou `recreate`, saisir `coldguard-test` en confirmation. Les exécutions sont sérialisées.
 
