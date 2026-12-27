@@ -148,3 +148,9 @@ Le [guide Terraform de test](infra/README.md) détaille les modules réseau et c
 
 Les [manifests et tests Kubernetes](k8s/README.md) couvrent dev, recette et prod
 sur un cluster K3s distinct du déploiement Docker Compose.
+
+### Observabilité Kubernetes
+
+Voir le [guide de supervision ColdGuard](observability/README.md) pour installer
+Prometheus, Grafana, Loki, Alloy, Blackbox Exporter et Alertmanager sur K3s,
+vérifier les alertes et mesurer les objectifs de performance.

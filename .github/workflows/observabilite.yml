@@ -1,0 +1,20 @@
+name: Observabilité ColdGuard
+on:
+  push:
+    paths: ['observability/**', '.github/workflows/observabilite.yml']
+  pull_request:
+    paths: ['observability/**', '.github/workflows/observabilite.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  monitoring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install PyYAML==6.0.2
+      - name: Vérifier les composants et simuler trois alertes Prometheus
+        run: bash observability/validate.sh

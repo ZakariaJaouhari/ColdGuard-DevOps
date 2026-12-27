@@ -1,0 +1,37 @@
+groups:
+  - name: coldguard
+    interval: 30s
+    rules:
+      - record: coldguard:http_requests:rate5m
+        expr: sum by (namespace) (rate(http_server_requests_seconds_count{job="spring",uri=~"/api/.*"}[5m]))
+      - record: coldguard:http_5xx:ratio5m
+        expr: |
+          (sum by (namespace) (rate(http_server_requests_seconds_count{job="spring",uri=~"/api/.*",status=~"5.."}[5m]))
+            or 0 * coldguard:http_requests:rate5m) / coldguard:http_requests:rate5m
+      - record: coldguard:http_p95:seconds5m
+        expr: histogram_quantile(0.95, sum by (namespace,le) (rate(http_server_requests_seconds_bucket{job="spring",uri=~"/api/.*"}[5m])))
+      - alert: ColdGuardBackendDown
+        expr: up{job="spring"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "Collecte Spring indisponible"}
+      - alert: ColdGuardHighErrors
+        expr: coldguard:http_5xx:ratio5m >= 0.01 and coldguard:http_requests:rate5m > 0
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "Au moins 1 % de réponses HTTP 5xx"}
+      - alert: ColdGuardHighLatency
+        expr: coldguard:http_p95:seconds5m > 0.5
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Latence p95 supérieure à 500 ms"}
+      - alert: ColdGuardKubeletDown
+        expr: up{job="kubelet"} == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Métriques du nœud indisponibles"}
+      - alert: ColdGuardFrontendDown
+        expr: probe_success{job="frontend"} == 0 or up{job="frontend"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "Frontend ou sonde HTTP indisponible"}
