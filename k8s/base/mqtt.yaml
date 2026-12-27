@@ -35,7 +35,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: mqtt
-        image: eclipse-mosquitto:2
+        image: eclipse-mosquitto:2.1.4
         ports:
         - containerPort: 1883
         securityContext:
@@ -64,21 +64,24 @@ spec:
           mkdir -p /mosquitto/runtime/private
           cd /mosquitto/runtime/private
           chmod 700 .
-          cat /source/mosquitto.conf > mosquitto.conf
+          config=/mosquitto/config/mosquitto.conf
+          cat "$config" >/dev/null
           printf 'coldguard:%s\n' "$MQTT_PASSWORD" > passwords
           unset MQTT_PASSWORD
           mosquitto_passwd -U passwords
-          chmod 600 mosquitto.conf passwords
+          chmod 600 passwords
           test -s passwords && test -r passwords || exit 1
-          test -s mosquitto.conf && test -r mosquitto.conf || exit 1
+          test -s "$config"
           id
-          ls -ld . mosquitto.conf passwords
-          exec mosquitto -c /mosquitto/runtime/private/mosquitto.conf
+          ls -ld . "$config" passwords
+          mosquitto -c "$config" --test-config
+          exec mosquitto -c "$config"
         volumeMounts:
         - name: runtime
           mountPath: /mosquitto/runtime
         - name: config
-          mountPath: /source
+          mountPath: /mosquitto/config/mosquitto.conf
+          subPath: mosquitto.conf
           readOnly: true
         startupProbe:
           tcpSocket:

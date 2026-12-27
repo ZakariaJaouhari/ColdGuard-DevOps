@@ -45,7 +45,10 @@ for ns in ("dev", "recette", "prod"):
     broker = mqtt["containers"][0]
     volumes = {v["name"]: v for v in mqtt["volumes"]}
     assert volumes["runtime"]["emptyDir"]["medium"] == "Memory"
-    assert {m["mountPath"] for m in broker["volumeMounts"]} == {"/source", "/mosquitto/runtime"}
+    mounts = {m["name"]: m for m in broker["volumeMounts"]}
+    assert mounts["config"] == dict(name="config", mountPath="/mosquitto/config/mosquitto.conf",
+                                    subPath="mosquitto.conf", readOnly=True)
+    assert mounts["runtime"]["mountPath"] == "/mosquitto/runtime"
     startup = broker["command"][-1]
     config = index["ConfigMap", volumes["config"]["configMap"]["name"]]["data"]["mosquitto.conf"]
     assert "password_file /mosquitto/runtime/private/passwords" in config

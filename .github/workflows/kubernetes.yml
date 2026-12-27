@@ -18,6 +18,8 @@ jobs:
           python3 -m pip install PyYAML==6.0.2
           python3 k8s/verify.py
           for f in k8s/*.sh; do bash -n "$f"; done
+      - name: Tester le démarrage MQTT et la publication authentifiée
+        run: python3 k8s/check-mqtt.py
   isolation:
     needs: manifests
     runs-on: ubuntu-latest
