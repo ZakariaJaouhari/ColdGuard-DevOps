@@ -35,6 +35,8 @@ jobs:
         run: |
           bash -n infra/scripts/test-env.sh
           bash -n infra/k3s/install.sh
+          python3 -m pip install PyYAML==6.0.2
+          python3 infra/k3s/check_config.py
           bash -n infra/k3s/plan.sh
           bash -n infra/modules/compute/init.sh.tftpl
           python3 -m unittest discover -s infra/scripts
