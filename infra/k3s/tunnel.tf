@@ -50,7 +50,7 @@ resource "aws_iam_role_policy" "tunnel" {
     Statement = [
       {
         Effect = "Allow", Action = "ssm:StartSession", Resource = aws_instance.node.arn
-        Condition = { Bool = { "ssm:SessionDocumentAccessCheck" = "true" } }
+        Condition = { BoolIfExists = { "ssm:SessionDocumentAccessCheck" = "true" } }
       },
       {
         Effect = "Allow", Action = "ssm:StartSession", Resource = aws_ssm_document.tunnel.arn
