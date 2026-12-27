@@ -6,6 +6,8 @@ public record UpdateFridgeRequest(
         Double minTemperature,
         Double maxTemperature,
         Double latitude,
-        Double longitude
+        Double longitude,
+        String hospitalPhone,
+        String controleurPhone
 ) {
 }

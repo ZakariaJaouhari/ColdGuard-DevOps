@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Bell, Droplets, FlaskConical, Snowflake, Thermometer, X } from 'lucide-react';
+import { AlertTriangle, Bell, Droplets, FlaskConical, Phone, Snowflake, Thermometer, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import FridgeMap from '../components/FridgeMap';
 import Header from '../components/Header';
@@ -135,6 +135,22 @@ export default function Dashboard() {
             <p className={styles.eyebrow}>Surveillance IoT MQTT</p>
             <h2>{selectedFridge?.label ?? 'Aucun refrigerateur selectionne'}</h2>
             <span className={styles.heroLocation}>{selectedFridge?.location ?? 'En attente des donnees du backend'}</span>
+            {(selectedFridge?.hospitalPhone || selectedFridge?.controleurPhone) && (
+              <div className={styles.heroContacts}>
+                {selectedFridge.hospitalPhone && (
+                  <span className={styles.heroContact}>
+                    <Phone size={13} aria-hidden />
+                    <span>Responsable&nbsp;: {selectedFridge.hospitalPhone}</span>
+                  </span>
+                )}
+                {selectedFridge.controleurPhone && (
+                  <span className={styles.heroContact}>
+                    <Phone size={13} aria-hidden />
+                    <span>Technicien&nbsp;: {selectedFridge.controleurPhone}</span>
+                  </span>
+                )}
+              </div>
+            )}
           </section>
 
           <div className={styles.metricsWithMap}>
@@ -239,7 +255,7 @@ export default function Dashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {history.slice(-30).reverse().map((reading) => (
+                  {history.slice(-10).reverse().map((reading) => (
                     <tr key={reading.id}>
                       <td>{new Date(reading.recordedAt).toLocaleString('fr-FR')}</td>
                       <td>{reading.deviceId}</td>

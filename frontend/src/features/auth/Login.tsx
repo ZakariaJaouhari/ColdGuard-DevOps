@@ -38,7 +38,7 @@ export default function Login() {
             <Activity size={26} aria-hidden />
           </span>
           <div>
-            <h1>MediCold</h1>
+            <h1>ColdGuard</h1>
             <p>Surveillance hospitaliere temps reel</p>
           </div>
         </div>

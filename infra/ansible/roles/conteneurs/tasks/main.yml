@@ -1,0 +1,30 @@
+---
+- name: Démarrer Docker sur le stockage monté
+  ansible.builtin.systemd:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Préparer le répertoire des plugins Docker
+  ansible.builtin.file:
+    path: /usr/local/lib/docker/cli-plugins
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Installer Compose avec vérification SHA-256
+  ansible.builtin.get_url:
+    url: https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-x86_64
+    dest: /usr/local/lib/docker/cli-plugins/docker-compose
+    checksum: sha256:dba9d98e1ba5bfe11d88c99b9bd32fc4a0624a30fafe68eea34d61a3e42fd372
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Vérifier Docker et Compose
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - docker version
+    - docker compose version
+  changed_when: false

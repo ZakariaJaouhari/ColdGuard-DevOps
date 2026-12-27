@@ -1,0 +1,170 @@
+name: Vérification ColdGuard
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Tester React et Redux avec Vitest
+        run: npm test
+      - name: Publier le rapport Vitest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coldguard-tests-frontend
+          path: frontend/reports/vitest.xml
+          if-no-files-found: error
+      - run: npm run build
+      - name: Vérifier la page servie
+        run: |
+          npm run preview -- --host 127.0.0.1 &
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/ | grep -q 'id="root"'
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: hospital_fridge_db
+          MYSQL_USER: coldguard
+          MYSQL_PASSWORD: ephemeral_ci
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      SPRING_DATASOURCE_USERNAME: coldguard
+      SPRING_DATASOURCE_PASSWORD: ephemeral_ci
+      MQTT_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Exécuter JUnit et générer le rapport JaCoCo
+        run: mvn -B -f backend/pom.xml -Pcoverage verify
+      - name: Vérifier les rapports de couverture
+        run: |
+          test -s backend/target/site/jacoco/index.html
+          test -s backend/target/site/jacoco/jacoco.xml
+      - name: Publier les rapports de tests et de couverture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coldguard-tests-backend
+          path: |
+            backend/target/site/jacoco/
+            backend/target/surefire-reports/*.xml
+          if-no-files-found: error
+      - name: Vérifier le démarrage et le contrôle d’accès
+        run: |
+          java -jar backend/target/*.jar &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in {1..60}; do
+            kill -0 "$pid" || { echo "Le backend s’est arrêté"; exit 1; }
+            health=$(curl -s --max-time 3 -o health.json -w '%{http_code}' http://127.0.0.1:9090/actuator/health || true)
+            if [ "$health" = 200 ] && jq -e '.status == "UP"' health.json >/dev/null; then
+              code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:8080/api/fridges)
+              [ "$code" = 401 ] || { echo "API attendue en 401, reçu $code"; exit 1; }
+              curl -fsS --max-time 5 http://127.0.0.1:9090/actuator/prometheus > metrics.txt
+              grep '^jvm_memory_used_bytes{' metrics.txt | grep 'environment="dev"'
+              exit 0
+            fi
+            echo "Attente Actuator ($i/60), HTTP $health"
+            sleep 2
+          done
+          echo "Actuator indisponible après 60 tentatives"
+          if [ -s health.json ]; then cat health.json; fi
+          exit 1
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Construire les images et vérifier les quatre services et la persistance MySQL
+        env:
+          COLDGUARD_SHA: ${{ github.sha }}
+          COLDGUARD_SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: node scripts/test-docker.mjs
+      - name: Contrôler les révisions des images testées
+        run: |
+          for service in backend frontend; do
+            image="coldguard-$service:$GITHUB_SHA"
+            revision=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")
+            test "$revision" = "$GITHUB_SHA"
+          done
+      - name: Exporter les images testées
+        if: &publishable >-
+          github.event_name == 'push' &&
+          (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/release' || github.ref == 'refs/heads/main')
+        run: docker image save -o images.tar "coldguard-backend:$GITHUB_SHA" "coldguard-frontend:$GITHUB_SHA"
+      - name: Transférer les images au job de publication
+        if: *publishable
+        uses: actions/upload-artifact@v4
+        with:
+          name: coldguard-images-${{ github.sha }}
+          path: images.tar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: [backend, frontend, docker]
+    if: *publishable
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: coldguard-images-${{ github.sha }}
+      - name: Charger les deux images validées
+        run: docker image load -i images.tar
+      - name: Connexion à GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publier et vérifier les deux images par SHA
+        run: |
+          owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          for service in backend frontend; do
+            source="coldguard-$service:$GITHUB_SHA"
+            target="ghcr.io/$owner/$source"
+            docker image tag "$source" "$target"
+            docker image push "$target"
+            docker buildx imagetools inspect "$target"
+            printf '%s\n' "- \`$target\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  recette:
+    needs: publish
+    if: github.event_name == 'push' && vars.COLDGUARD_CD_ENABLED == 'true'
+    permissions:
+      contents: read
+      deployments: read
+      id-token: write
+    uses: ./.github/workflows/deploiement.yml

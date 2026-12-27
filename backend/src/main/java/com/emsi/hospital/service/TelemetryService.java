@@ -145,6 +145,8 @@ public class TelemetryService {
         if (req.maxTemperature() != null) refrigerator.setMaxTemperature(req.maxTemperature());
         refrigerator.setLatitude(req.latitude());
         refrigerator.setLongitude(req.longitude());
+        refrigerator.setHospitalPhone(req.hospitalPhone());
+        refrigerator.setControleurPhone(req.controleurPhone());
         return HospitalMapping.toRefrigeratorResponse(refrigeratorRepository.save(refrigerator));
     }
 

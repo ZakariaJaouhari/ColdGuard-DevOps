@@ -43,7 +43,7 @@ public class RefrigeratorController {
     public List<RefrigeratorResponse> getRefrigerators(
             @RequestHeader(value = "Authorization", required = false) String auth) {
         TokenUtils.requireAuthenticated(auth);
-        List<String> assigned = getTechnicianFridgeIds(auth);
+        List<String> assigned = getControleurFridgeIds(auth);
         if (assigned != null) return telemetryService.getRefrigeratorsForDeviceIds(assigned);
         return telemetryService.getRefrigerators();
     }
@@ -100,18 +100,18 @@ public class RefrigeratorController {
         return telemetryService.ingest(message, "manual-rest-simulation");
     }
 
-    private List<String> getTechnicianFridgeIds(String auth) {
+    private List<String> getControleurFridgeIds(String auth) {
         Long userId = TokenUtils.extractUserId(auth);
         if (userId == null) return null;
         AppUser user = userRepository.findById(userId).orElse(null);
-        if (user == null || !"technician".equals(user.getRole())) return null;
+        if (user == null || !"controleur".equals(user.getRole())) return null;
         List<String> assigned = user.getAssignedFridges().stream().map(Refrigerator::getDeviceId).toList();
         return assigned.isEmpty() ? null : assigned;
     }
 
     private void ensureCanAccessDevice(String auth, String deviceId) {
         TokenUtils.Principal principal = TokenUtils.requireAuthenticated(auth);
-        if (!"technician".equals(principal.role())) return;
+        if (!"controleur".equals(principal.role())) return;
 
         AppUser user = userRepository.findById(principal.userId()).orElse(null);
         if (user != null && user.getAssignedFridges().isEmpty()) {
