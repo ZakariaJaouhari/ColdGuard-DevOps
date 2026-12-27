@@ -42,7 +42,7 @@
 
 - Un nœud partagé, stockage local et faible marge CPU réservée.
 - Docker validé sur le parcours historique. Compatibilité containerd en échec.
-- À démontrer en CI — blocages, scan réel et variation du nombre de répliques.
+- Scan bloqué sur CVE-2025-24813. Vérifier le correctif et la montée en charge.
 - Recréation AWS réservée à une VM de test autorisée.
 
 # Démonstration

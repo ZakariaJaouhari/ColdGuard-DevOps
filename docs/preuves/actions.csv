@@ -12,3 +12,4 @@ run,job,nom,resultat,url
 52140986211,161229689159,"release",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52140986211/job/161229689159
 52139439910,161224674908,"release",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52139439910/job/161224674908
 52145586295,161244318929,"monitoring",success,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52145586295/job/161244318929
+52163558693,161301882953,"docker - CVE-2025-24813 sur 33194b3",failure,https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52163558693/job/161301882953

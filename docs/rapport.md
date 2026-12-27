@@ -6,7 +6,7 @@
 
 ColdGuard centralise la télémétrie des réfrigérateurs hospitaliers. Le projet vise à livrer la même version en recette puis en production avec approbation humaine, et à mesurer le service après livraison. Le laboratoire AWS héberge trois environnements sur une seule machine. Une panne de ce nœud les affecterait simultanément.
 
-Le parcours de livraison a fonctionné pour la révision 5902551. Les changements locaux de sécurité et de scalabilité attendent encore une exécution CI. Le feu vert pour une exploitation hautement disponible reste hors du périmètre démontré.
+Le parcours de livraison a fonctionné pour la révision 5902551. Le contrôle de sécurité a détecté une faille sur 33194b3. La correction et la scalabilité restent à valider. Le feu vert pour une exploitation hautement disponible reste hors du périmètre démontré.
 
 ![Flux de livraison, application et supervision](architecture.png)
 
@@ -41,7 +41,7 @@ Le [workflow observabilité](https://github.com/ZakariaJaouhari/ColdGuard-DevOps
 # Essais de résistance et limites
 
 - Échec de test. Les dépendances du workflow imposent backend, frontend et Docker avant publication. Le test local vérifie cette structure. Une exécution négative sur GitHub reste nécessaire.
-- Faille critique. Le nouveau contrôle analyse les deux archives Docker via [Trivy 0.77.0](https://github.com/aquasecurity/trivy/releases/tag/v0.77.0). Un rapport synthétique critique entraîne une erreur. La disponibilité du scanner et de sa base, puis le blocage réel dans Actions restent à vérifier.
+- Faille critique. Le nouveau contrôle analyse les deux archives Docker via [Trivy 0.77.0](https://github.com/aquasecurity/trivy/releases/tag/v0.77.0). Un rapport synthétique critique entraîne une erreur. Sur 33194b3, le [scan du backend](https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52163558693/job/161301882953) a bloqué le job Docker sur CVE-2025-24813. La branche feature exclut déjà la publication. Il reste à valider le correctif Tomcat, le scan du frontend et le blocage sur une branche éligible.
 - Infrastructure. La validation Terraform sur fournisseur simulé a réussi. Le job aws-test était ignoré sur cette exécution. La création initiale des 14 ressources K3s ne démontre pas la recréation de la VM Compose.
 - Scalabilité. Le HPA du frontend cible 70 % de CPU, de une à quatre répliques. Le scénario ajouté attend deux répliques prêtes puis le retour à une sur le runner Docker. La mesure reste à collecter.
 - Compatibilité. Le laboratoire Docker a réussi. Le [laboratoire containerd](https://github.com/ZakariaJaouhari/ColdGuard-DevOps/actions/runs/52138380766) a échoué. Ne pas étendre la conclusion à ce moteur.
