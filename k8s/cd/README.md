@@ -116,3 +116,18 @@ notamment si les variables du cluster sont absentes. Le script ne déploie rien.
 
 Pour le mode privé AWS avec transfert de ports, voir
 [la racine Terraform dédiée](../../infra/k3s/README.md).
+
+### Certificats des Ingress privés
+
+Pour les domaines de laboratoire, définir INGRESS_CA_B64 séparément dans
+chaque environnement GitHub. Utiliser uniquement le certificat public TLS
+du namespace concerné. Il est distinct de KUBE_CA_B64, qui authentifie
+l'API Kubernetes. Exemple pour recette sur le nœud K3s :
+
+```bash
+sudo /usr/local/bin/kubectl -n recette get secret coldguard-tls -o 'jsonpath={.data.tls\.crt}'; echo
+```
+
+Renouveler cette variable à chaque remplacement du certificat autosigné.
+La validité des certificats de laboratoire est de sept jours. Pour un domaine
+avec certificat publiquement reconnu, laisser INGRESS_CA_B64 vide.
