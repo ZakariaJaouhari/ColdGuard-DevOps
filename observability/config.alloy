@@ -1,0 +1,41 @@
+discovery.kubernetes "apps" {
+  role = "pod"
+  namespaces {
+    names = ["dev", "recette", "prod"]
+  }
+}
+discovery.relabel "apps" {
+  targets = discovery.kubernetes.apps.targets
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    regex = "(frontend|backend)"
+    action = "keep"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label = "namespace"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    target_label = "app"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label = "pod"
+  }
+}
+loki.source.kubernetes "apps" {
+  targets = discovery.relabel.apps.output
+  forward_to = [loki.process.sanitize.receiver]
+}
+loki.process "sanitize" {
+  stage.drop {
+    expression = "(?i)(authorization|bearer |password|token|secret|cookie|x-amz-|[?].*=)"
+  }
+  forward_to = [loki.write.local.receiver]
+}
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

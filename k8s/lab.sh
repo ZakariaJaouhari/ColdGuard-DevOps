@@ -67,6 +67,11 @@ for attempt in {1..90}; do
   sleep 3
 done
 kubectl get ingressclass traefik
+kubectl wait --for=condition=Ready node --all --timeout=180s
+runtime=$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.containerRuntimeVersion}')
+expected=${COLDGUARD_RUNTIME:-containerd}
+echo "K3s native=$native : runtime $runtime (attendu $expected)"
+[[ "$runtime" == "$expected"://* ]] || exit 1
 kubectl get nodes -o 'custom-columns=NODE:.metadata.name,RUNTIME:.status.nodeInfo.containerRuntimeVersion'
 export COLDGUARD_CONTEXT
 COLDGUARD_CONTEXT=$(kubectl config current-context)
@@ -89,3 +94,24 @@ done
 ./isolation.sh
 kubectl -n recette get secret coldguard-tls -o 'jsonpath={.data.tls\.crt}' | base64 -d > "$tmp/ca"
 LAB_CA="$tmp/ca" python3 cd/release.py demo recette https://recette.coldguard.test:18443
+
+# Only on the disposable Docker K3s runner. Bound the synthetic CPU load.
+if [[ "$native" == 1 && ${COLDGUARD_RUNTIME:-} == docker ]]; then
+  kubectl -n dev get hpa frontend
+  kubectl -n dev wait --for=jsonpath='{.status.readyReplicas}'=1 deployment/frontend --timeout=120s
+  kubectl -n dev exec deployment/frontend -- sh -c 'end=$(($(date +%s)+120)); while [ "$(date +%s)" -lt "$end" ]; do :; done' &
+  load_pid=$!
+  scaled=false
+  for attempt in {1..24}; do
+    sleep 5
+    kubectl -n dev get hpa frontend
+    ready=$(kubectl -n dev get deployment frontend -o jsonpath='{.status.readyReplicas}')
+    desired=$(kubectl -n dev get hpa frontend -o jsonpath='{.status.desiredReplicas}')
+    if (( ready >= 2 && desired >= 2 )); then scaled=true; break; fi
+  done
+  wait "$load_pid"
+  [[ "$scaled" == true ]] || { echo "HPA : montée non observée"; exit 1; }
+  kubectl -n dev wait --for=jsonpath='{.status.desiredReplicas}'=1 hpa/frontend --timeout=480s
+  kubectl -n dev wait --for=jsonpath='{.status.readyReplicas}'=1 deployment/frontend --timeout=120s
+  kubectl -n dev get hpa,deploy
+fi
